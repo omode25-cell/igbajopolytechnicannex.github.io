@@ -56,6 +56,7 @@ Create synthetic student records for Student A and Student B, two programmes, tw
 22. An academic document cannot be issued unless it has first been approved by a different authorised officer.
 23. Registry document PDFs remain in the private bucket; unauthorised users cannot access signed URLs or another student's folder.
 30. Applicants cannot submit a draft when Admissions has not configured an active required-document checklist for that entry route; an applicant can submit only their own complete draft.
+31. An applicant cannot directly change application status; the submit RPC must validate details and required documents. Admissions cannot issue an offer directly from the submitted state; the application must first enter review. Terminal statuses cannot be reopened through the ordinary workflow.
 
 24. Registry can upload a draft PDF only into the private folder of an existing student record; a student cannot upload into another student's folder; anonymous users cannot upload or read any object.
 
