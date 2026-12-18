@@ -56,6 +56,10 @@ Create synthetic student records for Student A and Student B, two programmes, tw
 22. An academic document cannot be issued unless it has first been approved by a different authorised officer.
 23. Registry document PDFs remain in the private bucket; unauthorised users cannot access signed URLs or another student's folder.
 
+27. Student A can submit a resumption request only for Student A; Student A cannot alter its review status.
+28. Only Registry can approve resumption/deferment/reinstatement/withdrawal requests, and approval changes academic status only when the current status is eligible.
+29. A student cannot change the request owner, request type or another student's service request.
+
 ## Launch acceptance evidence
 For each test, record the account role, action attempted, expected result, actual result, timestamp and reviewer. Require all negative tests to pass before loading production records. Also test backup restoration, account recovery, MFA, email delivery, audit logging and incident response.
 
