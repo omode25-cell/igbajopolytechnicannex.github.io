@@ -46,6 +46,48 @@
     return state.client;
   }
 
+  async function getMyApplicantDetails() {
+    const client = requireClient();
+    const { data: { user }, error } = await client.auth.getUser();
+    if (error) throw error;
+    if (!user) throw new Error("Sign in first.");
+    return client.from("applicant_details")
+      .select("date_of_birth,address,state_of_origin,lga,next_of_kin_name,next_of_kin_phone")
+      .eq("applicant_id", user.id).maybeSingle();
+  }
+
+  async function saveMyApplicantDetails({ dateOfBirth, address, stateOfOrigin, lga, nextOfKinName, nextOfKinPhone }) {
+    const client = requireClient();
+    const { data: { user }, error } = await client.auth.getUser();
+    if (error) throw error;
+    if (!user) throw new Error("Sign in first.");
+    return client.from("applicant_details").upsert({
+      applicant_id: user.id, date_of_birth: dateOfBirth || null,
+      address: (address || "").trim(), state_of_origin: (stateOfOrigin || "").trim(),
+      lga: (lga || "").trim(), next_of_kin_name: (nextOfKinName || "").trim() || null,
+      next_of_kin_phone: (nextOfKinPhone || "").trim() || null
+    }, { onConflict: "applicant_id" }).select().single();
+  }
+
+  async function submitMyApplication({ applicationId }) {
+    if (!applicationId) throw new Error("Select an application to submit.");
+    return requireClient().rpc("submit_application", { p_application_id: applicationId });
+  }
+
+  async function listApplicationDocumentRequirements() {
+    return requireClient().from("application_document_requirements")
+      .select("id,entry_type,document_type,display_label,instructions,is_required,is_active,sort_order")
+      .order("entry_type").order("sort_order").order("display_label");
+  }
+
+  async function saveApplicationDocumentRequirement({ entryType, documentType, displayLabel, instructions, isRequired, isActive, sortOrder }) {
+    return requireClient().from("application_document_requirements").upsert({
+      entry_type: entryType, document_type: documentType, display_label: displayLabel.trim(),
+      instructions: (instructions || "").trim() || null, is_required: Boolean(isRequired),
+      is_active: Boolean(isActive), sort_order: Number.isFinite(Number(sortOrder)) ? Number(sortOrder) : 0
+    }, { onConflict: "entry_type,document_type" }).select().single();
+  }
+
   async function signUp({ email, password, fullName }) {
     const client = requireClient();
     return client.auth.signUp({ email, password, options: { data: { full_name: fullName } } });
@@ -628,6 +670,8 @@
 
   window.IgbajoBackend = Object.freeze({
     init, readiness, signUp, signIn, signOut, getSession,
+    getMyApplicantDetails, saveMyApplicantDetails, submitMyApplication,
+    listApplicationDocumentRequirements, saveApplicationDocumentRequirement,
     createApplicationDraft, listMyApplications, listPublicProgrammes, uploadMyDocument,
     getMyStudentRecord, listMyEnrollments, listOpenRegistrationWindows, listActiveCourses,
     registerCourse, listMyTimetable, listMyAssignments, submitAssignment,
