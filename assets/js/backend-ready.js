@@ -618,7 +618,7 @@
       result.schemaReady = result.missingTables.length === 0;
       result.database = result.connection && result.schemaReady;
       result.message = result.schemaReady
-        ? "Supabase is reachable and all ten migration tables are responding."
+        ? "Supabase is reachable and all required application tables are responding."
         : "Supabase is reachable, but the schema is incomplete. Missing or inaccessible tables: " + result.missingTables.join(", ");
     } catch (error) {
       result.message = error.message || "Backend connection check failed.";
