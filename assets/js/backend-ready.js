@@ -306,7 +306,7 @@
 
   async function listApplicationsForReview() {
     return requireClient().from("applications")
-      .select("id,application_number,entry_type,intake,status,created_at,profiles:applicant_id(full_name,email)")
+      .select("id,application_number,entry_type,intake,status,created_at,applicant:profiles!applications_applicant_id_fkey(full_name,email)")
       .order("created_at", { ascending: false });
   }
 
