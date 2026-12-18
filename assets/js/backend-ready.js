@@ -339,6 +339,158 @@
     }).eq("id", requestId).select().single();
   }
 
+  async function listFeeAssessments() {
+    const profile = await getMyProfile();
+    if (profile.error) throw profile.error;
+    let query = requireClient().from("fee_assessments")
+      .select("id,student_id,session_id,fee_code,description,amount,currency,due_at,status,created_at,student_records(matric_number),academic_sessions(name)")
+      .order("created_at", { ascending: false });
+    if (profile.data.role === "student") {
+      const student = await getMyStudentRecord();
+      if (student.error) throw student.error;
+      if (!student.data) return { data: [], error: null };
+      query = query.eq("student_id", student.data.id);
+    } else if (!["bursar","registrar","super_admin"].includes(profile.data.role)) {
+      throw new Error("Your account is not authorised to view fee assessments.");
+    }
+    return query;
+  }
+
+  async function createFeeAssessment({ studentId, sessionId, feeCode, description, amount, currency, dueAt }) {
+    const { data: { user }, error } = await requireClient().auth.getUser();
+    if (error) throw error;
+    if (!user) throw new Error("Sign in first.");
+    return requireClient().from("fee_assessments").insert({
+      student_id: studentId, session_id: sessionId, fee_code: feeCode,
+      description, amount, currency: currency || "NGN", due_at: dueAt || null, assessed_by: user.id
+    }).select().single();
+  }
+
+  async function findStudentByMatricNumber(matricNumber) {
+    return requireClient().from("student_records")
+      .select("id,matric_number,current_level,academic_status,programme_id,user_id")
+      .eq("matric_number", matricNumber.trim()).maybeSingle();
+  }
+
+  async function createPaymentReference({ feeAssessmentId, studentId, amount, currency, paymentChannel, paymentReference }) {
+    return requireClient().from("payment_records").insert({
+      fee_assessment_id: feeAssessmentId, student_id: studentId, amount,
+      currency: currency || "NGN", payment_channel: paymentChannel || null,
+      payment_reference: paymentReference, status: "pending"
+    }).select().single();
+  }
+
+  async function listPaymentRecords() {
+    return requireClient().from("payment_records")
+      .select("id,fee_assessment_id,student_id,amount,currency,payment_channel,payment_reference,status,submitted_at,verified_at,verification_note,fee_assessments(fee_code,description,amount),student_records(matric_number)")
+      .order("submitted_at", { ascending: false });
+  }
+
+  async function updatePaymentRecord({ paymentId, status, note }) {
+    return requireClient().from("payment_records").update({
+      status, verification_note: note || null
+    }).eq("id", paymentId).select().single();
+  }
+
+  async function listCourseAttendanceSessions({ courseId, sessionId }) {
+    return requireClient().from("attendance_sessions")
+      .select("id,held_at,topic,created_at")
+      .eq("course_id", courseId).eq("session_id", sessionId).order("held_at", { ascending: false });
+  }
+
+  async function createAttendanceSession({ courseId, sessionId, heldAt, topic }) {
+    const { data: { user }, error } = await requireClient().auth.getUser();
+    if (error) throw error;
+    if (!user) throw new Error("Sign in first.");
+    return requireClient().from("attendance_sessions").insert({
+      course_id: courseId, session_id: sessionId, held_at: heldAt,
+      topic: topic || null, created_by: user.id
+    }).select().single();
+  }
+
+  async function listAttendanceRecords(attendanceSessionId) {
+    return requireClient().from("attendance_records")
+      .select("id,student_id,attendance_status,note,recorded_at,student_records(matric_number,current_level)")
+      .eq("attendance_session_id", attendanceSessionId).order("recorded_at");
+  }
+
+  async function saveAttendance({ attendanceSessionId, studentId, attendanceStatus, note }) {
+    const { data: { user }, error } = await requireClient().auth.getUser();
+    if (error) throw error;
+    if (!user) throw new Error("Sign in first.");
+    return requireClient().from("attendance_records").upsert({
+      attendance_session_id: attendanceSessionId, student_id: studentId,
+      attendance_status: attendanceStatus, note: note || null, recorded_by: user.id
+    }, { onConflict: "attendance_session_id,student_id" }).select().single();
+  }
+
+  async function listMyAttendance() {
+    return requireClient().from("attendance_records")
+      .select("id,attendance_status,note,recorded_at,attendance_sessions(held_at,topic,courses(code,title),academic_sessions(name))")
+      .order("recorded_at", { ascending: false });
+  }
+
+  async function recordAcademicProgression({ studentId, fromLevel, toLevel, decision, effectiveOn, reason }) {
+    const { data: { user }, error } = await requireClient().auth.getUser();
+    if (error) throw error;
+    if (!user) throw new Error("Sign in first.");
+    return requireClient().from("academic_progression").insert({
+      student_id: studentId, from_level: fromLevel || null, to_level: toLevel || null,
+      decision, effective_on: effectiveOn || new Date().toISOString().slice(0,10),
+      reason: reason || null, recorded_by: user.id
+    }).select().single();
+  }
+
+  async function listAcademicProgression(studentId) {
+    let query = requireClient().from("academic_progression")
+      .select("id,student_id,from_level,to_level,decision,effective_on,reason,created_at,student_records(matric_number)")
+      .order("effective_on", { ascending: false });
+    if (studentId) query = query.eq("student_id", studentId);
+    return query;
+  }
+
+  async function uploadAcademicIssueFile({ studentId, documentType, file, documentNumber, recipient, notes }) {
+    const client = requireClient();
+    const { data: { user }, error } = await client.auth.getUser();
+    if (error) throw error;
+    if (!user) throw new Error("Sign in first.");
+    if (!(file instanceof File)) throw new Error("Choose a document file.");
+    if (!["application/pdf"].includes(file.type)) throw new Error("Academic documents must be uploaded as PDF files.");
+    if (file.size > 15 * 1024 * 1024) throw new Error("File exceeds the 15 MB limit.");
+    const student = await client.from("student_records").select("id,user_id").eq("id", studentId).single();
+    if (student.error) throw student.error;
+    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+    const path = student.data.user_id + "/issued-documents/" + crypto.randomUUID() + "-" + safeName;
+    const bucket = cfg.storageBucket || "student-private-documents";
+    const uploaded = await client.storage.from(bucket).upload(path, file, { upsert: false, contentType: file.type });
+    if (uploaded.error) throw uploaded.error;
+    const record = await client.from("academic_document_issues").insert({
+      student_id: studentId, document_type: documentType, issue_status: "draft",
+      document_number: documentNumber || null, storage_path: path,
+      recipient: recipient || null, notes: notes || null, created_by: user.id
+    }).select().single();
+    if (record.error) {
+      await client.storage.from(bucket).remove([path]);
+      throw record.error;
+    }
+    return record;
+  }
+
+  async function listAcademicDocumentIssues() {
+    return requireClient().from("academic_document_issues")
+      .select("id,student_id,document_type,issue_status,document_number,storage_path,recipient,notes,approved_by,approved_at,issued_by,issued_at,created_at,student_records(matric_number,current_level,academic_status)")
+      .order("created_at", { ascending: false });
+  }
+
+  async function updateAcademicDocumentIssue({ issueId, issueStatus, documentNumber, recipient, notes }) {
+    return requireClient().from("academic_document_issues").update({
+      issue_status: issueStatus,
+      document_number: documentNumber || null,
+      recipient: recipient || null,
+      notes: notes || null
+    }).eq("id", issueId).select().single();
+  }
+
   async function readiness() {
     const result = { configured: state.configured, sdkLoaded: state.sdkLoaded, authenticated: false, database: false, message: "" };
     if (!state.configured) {
@@ -364,6 +516,17 @@
     createApplicationDraft, listMyApplications, uploadMyDocument,
     getMyStudentRecord, listMyEnrollments, listOpenRegistrationWindows, listActiveCourses,
     registerCourse, listMyTimetable, listMyAssignments, submitAssignment,
-    requestVerification, listMyVerificationRequests, listMyResults
+    requestVerification, listMyVerificationRequests, listMyResults,
+    listMyDocuments, getMyDocumentUrl, getMyProfile,
+    listMyAssignedCourses, listCourseRoster, createCourseAssignment, listCourseAssignments,
+    listCourseSubmissions, gradeAssignmentSubmission, submitCourseResult,
+    listResultsForModeration, approveResult, returnResult,
+    listApplicationsForReview, updateApplicationStatus, listDocumentsForReview,
+    reviewDocument, updateVerificationStatus,
+    listFeeAssessments, createFeeAssessment, findStudentByMatricNumber,
+    createPaymentReference, listPaymentRecords, updatePaymentRecord,
+    listCourseAttendanceSessions, createAttendanceSession, listAttendanceRecords,
+    saveAttendance, listMyAttendance, recordAcademicProgression, listAcademicProgression,
+    uploadAcademicIssueFile, listAcademicDocumentIssues, updateAcademicDocumentIssue
   });
 })();
