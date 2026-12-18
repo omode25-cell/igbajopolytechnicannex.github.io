@@ -7,7 +7,8 @@ The application now has applicant and student self-service, lecturer and Registr
 - `supabase/migrations/202612180002_academic_workflows.sql`: lecturer-course assignments, registration windows, timetable, notices, assignments, submissions and course-scoped lecturer access.
 - `supabase/migrations/202612180003_registration_and_result_safeguards.sql`: eligibility-scoped course registration and Registry-only result approval safeguards.
 - `supabase/migrations/202612180004_scope_lecturer_student_records.sql`: restrict lecturer student-record visibility to assigned classes.
-- `supabase/migrations/202612180005_staff_scope_and_assessment_controls.sql`: class-list profile access, notice audience controls and assessment score limits.\n- `supabase/migrations/202612180006_document_and_verification_ownership.sql`: prevent documents and verification requests being attached to another person's records.
+- `supabase/migrations/202612180005_staff_scope_and_assessment_controls.sql`: class-list profile access, notice audience controls and assessment score limits.
+- `supabase/migrations/202612180006_document_and_verification_ownership.sql`: prevent documents and verification requests being attached to another person's records.
 - `assets/js/backend-ready.js`: authentication, applicant drafts/documents, student services, lecturer course work and Registry review operations.
 - `student-portal.html`: applicant drafts, private document upload, student registration, assignments, approved results, timetable and verification requests.
 - `lecturer-workspace.html`: assigned course rosters, assignment publication, marking and result submission.
