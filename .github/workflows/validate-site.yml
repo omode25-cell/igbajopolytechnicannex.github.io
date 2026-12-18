@@ -32,11 +32,13 @@ jobs:
               "assets/css/global.css", "assets/js/backend-ready.js",
               "supabase/migrations/202612180001_initial_institutional_schema.sql",
               "supabase/migrations/202612180002_academic_workflows.sql",
-              "supabase/migrations/202612180003_registration_and_result_safeguards.sql",\n              "supabase/migrations/202612180004_scope_lecturer_student_records.sql",
+              "supabase/migrations/202612180003_registration_and_result_safeguards.sql",
+              "supabase/migrations/202612180004_scope_lecturer_student_records.sql",\n              "supabase/migrations/202612180005_staff_scope_and_assessment_controls.sql",
           ]
           missing = [p for p in required if not Path(p).is_file()]
           if missing:
-              print("Missing required files:", *missing, sep="\\n- ")
+              print("Missing required files:", *missing, sep="\
+- ")
               sys.exit(1)
           class Links(HTMLParser):
               def __init__(self):
@@ -59,7 +61,8 @@ jobs:
                   if not target.exists():
                       errors.append(f"{page}: missing local asset/link {link}")
           if errors:
-              print("\\n".join(errors))
+              print("\
+".join(errors))
               sys.exit(1)
           print("Required pages and local links are present.")
           PY
