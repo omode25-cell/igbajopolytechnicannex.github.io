@@ -619,7 +619,7 @@
 
   window.IgbajoBackend = Object.freeze({
     init, readiness, signUp, signIn, signOut, getSession,
-    createApplicationDraft, listMyApplications, uploadMyDocument,
+    createApplicationDraft, listMyApplications, listPublicProgrammes, uploadMyDocument,
     getMyStudentRecord, listMyEnrollments, listOpenRegistrationWindows, listActiveCourses,
     registerCourse, listMyTimetable, listMyAssignments, submitAssignment,
     requestVerification, listMyVerificationRequests, listMyResults,
