@@ -147,7 +147,7 @@ begin
     end if;
   end if;
   if new.status = 'confirmed' then
-    if public.current_app_role() not in ('bursar','registrar','super_admin') then
+    if coalesce(public.current_app_role()::text,'') not in ('bursar','registrar','super_admin') then
       raise exception 'Only authorised Bursary or Registry staff can confirm a payment';
     end if;
     select coalesce(sum(amount),0) into paid_so_far
@@ -270,6 +270,10 @@ returns trigger language plpgsql security definer
 set search_path = public
 as $$
 begin
+  if coalesce(public.current_app_role()::text,'') not in ('registrar','super_admin')
+     or new.recorded_by is distinct from auth.uid() then
+    raise exception 'Only authenticated Registry staff can record academic progression';
+  end if;
   update public.student_records
   set current_level = case
         when new.decision = 'promoted' then coalesce(new.to_level,current_level)
@@ -321,6 +325,9 @@ set search_path = public
 as $$
 declare student_status text;
 begin
+  if coalesce(public.current_app_role()::text,'') not in ('registrar','super_admin') then
+    raise exception 'Only authorised Registry staff can manage academic documents';
+  end if;
   if tg_op = 'UPDATE' and (
     new.student_id is distinct from old.student_id or
     new.document_type is distinct from old.document_type
