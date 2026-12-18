@@ -41,8 +41,23 @@ Create synthetic student records for Student A and Student B, two programmes, tw
 11. Anonymous users can read only published public programmes and notices intended for everyone; no private student data or documents.
 12. Storage objects remain private; a user cannot guess another user's storage path and retrieve the file.
 
+
+## Additional finance, attendance and document-control tests
+
+13. Student A can read only Student A fee assessments and payment references.
+14. Student A can submit a pending payment reference only for Student A's fee assessment; Student A cannot set a payment status to confirmed or rejected.
+15. Bursar can confirm a payment only after independent reconciliation; confirmed payments cannot exceed the fee assessment amount.
+16. Bursar cannot alter a submitted payment's identity, reference or amount; a correction must be handled as a controlled separate record.
+17. Lecturer A can create attendance sessions only for assigned courses and record attendance only for registered students in that class.
+18. Student A can read Student A attendance only; Student A cannot insert or alter attendance.
+19. Only Registry can record progression decisions; decisions update the student's current academic status/level and create an audit event.
+20. Student A can read only issued academic documents belonging to Student A.
+21. A certificate cannot be issued unless Registry has recorded the student as graduated.
+22. An academic document cannot be issued unless it has first been approved by a different authorised officer.
+23. Registry document PDFs remain in the private bucket; unauthorised users cannot access signed URLs or another student's folder.
+
 ## Launch acceptance evidence
 For each test, record the account role, action attempted, expected result, actual result, timestamp and reviewer. Require all negative tests to pass before loading production records. Also test backup restoration, account recovery, MFA, email delivery, audit logging and incident response.
 
 ## Known not-yet-built areas
-Finance/bursary, payment reconciliation, attendance, timetable administration, transcript/certificate generation, bulk data import, official ePortal integration and national-body API integration require additional scoped implementation and institutional sign-off.
+Automated payment-gateway callbacks, bank settlement feeds, refunds/reversals, bulk data import, full timetable administration, official ePortal integration and national-body API integration still require additional scoped implementation and institutional sign-off.
