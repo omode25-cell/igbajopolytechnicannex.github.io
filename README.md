@@ -14,6 +14,7 @@ Public website and prepared institutional application source for Igbajo Polytech
 - `/bursary-workspace.html` — fee assessment and payment-reference reconciliation
 - `/academic-records-workspace.html` — progression decisions and controlled transcript/certificate issuance
 - `/academic-operations.html` — timetable scheduling and academic notices
+- `/ict-admin.html` — institutional account directory, audit events and controlled staff provisioning
 - `/backend-status.html` — backend readiness diagnostics
 
 ## Institutional identity and references
