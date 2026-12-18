@@ -25,7 +25,7 @@ Public website and prepared institutional application source for Igbajo Polytech
 - Slogan: “Practical knowledge for sustainable development.”
 
 ## Backend and activation
-Seven ordered Supabase migrations are in `supabase/migrations/`. The application includes applicant/student self-service, lecturer teaching and attendance, Registry admissions/results/document workflows, Bursary fee and payment-reference reconciliation, and academic progression/document issuance. Follow [the activation runbook](backend/ACTIVATION.md) and [the staging security test matrix](supabase/SECURITY_TEST_MATRIX.md).
+Ten ordered Supabase migrations are in `supabase/migrations/`. Secure staff-role provisioning is prepared in `supabase/functions/provision-staff/` and requires Supabase-side secrets. The application includes applicant/student self-service, lecturer teaching and attendance, Registry admissions/results/document workflows, Bursary fee and payment-reference reconciliation, and academic progression/document issuance. Follow [the activation runbook](backend/ACTIVATION.md) and [the staging security test matrix](supabase/SECURITY_TEST_MATRIX.md).
 
 All pages share `assets/css/global.css`. Shared navigation and public programme search are in `assets/js/app.js`.
 
