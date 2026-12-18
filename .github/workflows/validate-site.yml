@@ -42,11 +42,13 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
           create role anon nologin;
           create role authenticated nologin;
+          create role service_role nologin bypassrls;
           create schema auth;
           create table auth.users (
             id uuid primary key,
             email text,
-            raw_user_meta_data jsonb not null default '{}'::jsonb
+            raw_user_meta_data jsonb not null default '{}'::jsonb,
+            email_confirmed_at timestamptz
           );
           create function auth.uid() returns uuid
           language sql stable
@@ -96,6 +98,7 @@ jobs:
               "supabase/migrations/202612180007_finance_attendance_progression_documents.sql",
               "supabase/migrations/202612180008_timetable_conflict_prevention.sql",
               "supabase/migrations/202612180009_student_continuation_requests.sql",
+              "supabase/migrations/202612180010_atomic_staff_provisioning.sql",
           ]
           missing = [path for path in required if not Path(path).is_file()]
           if missing:
