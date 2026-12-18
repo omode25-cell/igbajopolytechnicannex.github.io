@@ -60,7 +60,10 @@ begin
     new.submitted_by := auth.uid();
     new.approved_by := null;
     new.approved_at := null;
-  elsif new.workflow_status = 'returned' and actor_role in ('registrar','super_admin') then
+  elsif new.workflow_status = 'returned' then
+    if coalesce(actor_role::text,'') not in ('registrar','super_admin') then
+      raise exception 'Only Registry can return a result for correction';
+    end if;
     new.approved_by := null;
     new.approved_at := null;
   end if;
