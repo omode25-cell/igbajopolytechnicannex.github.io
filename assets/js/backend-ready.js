@@ -397,6 +397,43 @@
     }).eq("id", paymentId).select().single();
   }
 
+  async function listTimetableEntries(sessionId) {
+    return requireClient().from("timetable_entries")
+      .select("id,course_id,session_id,starts_at,ends_at,venue,delivery_mode,courses(code,title),academic_sessions(name)")
+      .eq("session_id", sessionId).order("starts_at");
+  }
+
+  async function createTimetableEntry({ courseId, sessionId, startsAt, endsAt, venue, deliveryMode }) {
+    const { data: { user }, error } = await requireClient().auth.getUser();
+    if (error) throw error;
+    if (!user) throw new Error("Sign in first.");
+    return requireClient().from("timetable_entries").insert({
+      course_id: courseId, session_id: sessionId, starts_at: startsAt,
+      ends_at: endsAt, venue: venue || null, delivery_mode: deliveryMode || "in_person",
+      created_by: user.id
+    }).select().single();
+  }
+
+  async function deleteTimetableEntry(entryId) {
+    return requireClient().from("timetable_entries").delete().eq("id", entryId).select().single();
+  }
+
+  async function createAcademicNotice({ title, body, audience, expiresAt }) {
+    const { data: { user }, error } = await requireClient().auth.getUser();
+    if (error) throw error;
+    if (!user) throw new Error("Sign in first.");
+    return requireClient().from("academic_notices").insert({
+      title, body, audience: audience || "all",
+      published_at: new Date().toISOString(), expires_at: expiresAt || null, created_by: user.id
+    }).select().single();
+  }
+
+  async function listAcademicNotices() {
+    return requireClient().from("academic_notices")
+      .select("id,title,body,audience,published_at,expires_at,created_at")
+      .order("published_at", { ascending: false });
+  }
+
   async function listCourseAttendanceSessions({ courseId, sessionId }) {
     return requireClient().from("attendance_sessions")
       .select("id,held_at,topic,created_at")
@@ -530,7 +567,7 @@
     reviewDocument, updateVerificationStatus,
     listAcademicSessions, listFeeAssessments, createFeeAssessment, findStudentByMatricNumber,
     createPaymentReference, listPaymentRecords, updatePaymentRecord,
-    listCourseAttendanceSessions, createAttendanceSession, listAttendanceRecords,
+    listTimetableEntries, createTimetableEntry, deleteTimetableEntry, createAcademicNotice, listAcademicNotices,\n    listCourseAttendanceSessions, createAttendanceSession, listAttendanceRecords,
     saveAttendance, listMyAttendance, recordAcademicProgression, listAcademicProgression,
     uploadAcademicIssueFile, listAcademicDocumentIssues, updateAcademicDocumentIssue
   });
