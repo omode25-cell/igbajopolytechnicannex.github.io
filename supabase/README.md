@@ -10,6 +10,7 @@
 7. `migrations/202612180007_finance_attendance_progression_documents.sql`
 8. `migrations/202612180008_timetable_conflict_prevention.sql`
 9. `migrations/202612180009_student_continuation_requests.sql`
+10. `migrations/202612180010_atomic_staff_provisioning.sql`
 
 Apply and test in a new institution-owned staging project first. Have ICT, Registry, Bursary and the data-protection lead review all policies before production.
 
@@ -31,7 +32,7 @@ Apply and test in a new institution-owned staging project first. Have ICT, Regis
 The Bursary workspace records fee assessments and payment references. It does not initiate transfers, capture card data, call a payment gateway, or independently prove settlement. Bursary staff must reconcile each reference against the institution's bank/provider statement before confirming it. A provider integration requires the institution's merchant account, credentials and approved callback/signature-verification design.
 
 ## Security and operational gates
-- Provision staff roles only through a trusted administrator process. Never expose a service-role key in browser code or GitHub.
+- Provision staff roles through the server-only `functions/provision-staff` Edge Function and atomic `provision_staff_role` SQL function. The first Super Administrator must still be bootstrapped out-of-band. Never expose a service-role key in browser code or GitHub.
 - Require MFA for privileged staff and configure institutional SMTP, backups, alerts, retention and incident response.
 - Test every role with positive and negative access tests. Confirm students cannot read other students' data, lecturers are limited to assigned courses, and only Registry can approve results or issue official documents.
 - Academic document approval and final issuance require two different authorised officers. Certificate issuance is blocked unless the student record is marked graduated.
