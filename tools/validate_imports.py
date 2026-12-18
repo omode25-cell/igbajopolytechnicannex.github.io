@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import re
 import sys
+import uuid
 from datetime import date
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -13,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1] / "data-import" / "templates"
 SCHEMAS = {
     "programmes.csv": ["code","title","award_level","department","nbte_status","status_checked_at","is_accepting_applications"],
     "academic_sessions.csv": ["name","starts_on","ends_on","is_current"],
-    "students.csv": ["matric_number","student_email","full_name","programme_code","entry_session","current_level","academic_status"],
+    "students.csv": ["matric_number","auth_user_id","student_email","full_name","programme_code","entry_session","current_level","academic_status"],
     "courses.csv": ["code","title","programme_code","level","semester","credit_units","is_active"],
     "lecturer_assignments.csv": ["lecturer_auth_user_id","course_code","session_name"],
     "fee_assessments.csv": ["matric_number","session_name","fee_code","description","amount","currency","due_at"],
@@ -59,6 +60,8 @@ results = data["historical_results.csv"]
 programme_codes = unique(programmes, "code", "programmes.csv")
 session_names = unique(sessions, "name", "academic_sessions.csv")
 student_numbers = unique(students, "matric_number", "students.csv")
+student_auth_ids = unique(students, "auth_user_id", "students.csv")
+student_emails = unique(students, "student_email", "students.csv")
 course_codes = unique(courses, "code", "courses.csv")
 
 for filename, rows in data.items():
@@ -74,6 +77,10 @@ for line, row in enumerate(programmes, 2):
     if row.get("is_accepting_applications") not in {"true","false","TRUE","FALSE","1","0"}:
         errors.append(f"programmes.csv:{line}: is_accepting_applications must be true or false")
 
+current_sessions = [row for row in sessions if row.get("is_current", "").lower() in {"true", "1"}]
+if len(current_sessions) > 1:
+    errors.append("academic_sessions.csv: only one academic session may be marked current")
+
 for line, row in enumerate(sessions, 2):
     for field in ("starts_on","ends_on"):
         if row.get(field):
@@ -85,7 +92,13 @@ for line, row in enumerate(sessions, 2):
         errors.append(f"academic_sessions.csv:{line}: is_current must be true or false")
 
 for line, row in enumerate(students, 2):
-    if row.get("programme_code","").casefold() not in programme_codes:
+    try:
+        uuid.UUID(row.get("auth_user_id", ""))
+    except (ValueError, AttributeError):
+        errors.append(f"students.csv:{line}: auth_user_id must be the UUID of an existing, approved Supabase Auth account")
+    if not row.get("full_name", ""):
+        errors.append(f"students.csv:{line}: full_name is required for Registry reconciliation")
+    if not row.get("programme_code","").casefold() in programme_codes:
         errors.append(f"students.csv:{line}: programme_code does not match programmes.csv")
     if row.get("entry_session","").casefold() not in session_names:
         errors.append(f"students.csv:{line}: entry_session does not match academic_sessions.csv")
@@ -114,6 +127,8 @@ for line, row in enumerate(assignments, 2):
         errors.append(f"lecturer_assignments.csv:{line}: session_name does not match academic_sessions.csv")
 
 for line, row in enumerate(fees, 2):
+    if not re.fullmatch(r"[A-Z]{3}", row.get("currency", "")):
+        errors.append(f"fee_assessments.csv:{line}: currency must be a three-letter uppercase ISO currency code")
     if row.get("matric_number","").casefold() not in student_numbers:
         errors.append(f"fee_assessments.csv:{line}: matric_number does not match students.csv")
     if row.get("session_name","").casefold() not in session_names:
