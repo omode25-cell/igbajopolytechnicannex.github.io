@@ -16,6 +16,7 @@ The application now has applicant and student self-service, lecturer and Registr
 - `academic-records-workspace.html`: Registry progression decisions and two-officer transcript/certificate issuance.
 - `academic-operations.html`: Registry timetable scheduling and audience-targeted notices.
 - `ict-admin.html`: account directory, audit log review and Super Administrator staff provisioning.
+- `data-import/` and `tools/validate_imports.py`: empty CSV templates and offline cross-file validation before a separately authorised server-side import.
 - `backend-status.html`: backend readiness diagnostics.
 - `supabase/functions/provision-staff/`: server-side staff provisioning function; service-role secrets stay in Supabase.
 
