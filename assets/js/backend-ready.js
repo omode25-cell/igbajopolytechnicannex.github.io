@@ -645,7 +645,7 @@
       result.connection = true;
 
       const requiredTables = [
-        "profiles","applications","student_records","academic_sessions","courses",
+        "profiles","applications","applicant_details","application_document_requirements","student_records","academic_sessions","courses",
         "course_enrollments","results","document_records","verification_requests",
         "lecturer_course_assignments","course_registration_windows","timetable_entries",
         "academic_notices","course_assignments","assignment_submissions","fee_assessments",
