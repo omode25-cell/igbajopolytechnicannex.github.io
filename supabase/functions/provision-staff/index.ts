@@ -59,29 +59,20 @@ Deno.serve(async (req: Request) => {
   if (!allowedRoles.includes(role)) return reply(req, 400, { error: "Role is not permitted through staff provisioning." });
   if (userId === callerData.user.id) return reply(req, 400, { error: "A Super Administrator cannot change their own role through this endpoint." });
 
-  const { data: targetData, error: targetError } = await admin.auth.admin.getUserById(userId);
-  if (targetError || !targetData.user) return reply(req, 404, { error: "The target Auth account was not found." });
-  if (!targetData.user.email_confirmed_at) {
-    return reply(req, 409, { error: "The target account email must be verified before staff provisioning." });
+  const { data: provisioned, error: provisionError } = await admin.rpc("provision_staff_role", {
+    p_actor_id: callerData.user.id,
+    p_user_id: userId,
+    p_role: role,
+  });
+  if (provisionError) {
+    return reply(req, 400, { error: "Staff role provisioning was rejected.", detail: provisionError.message });
   }
 
-  const { error: profileError } = await admin.from("profiles").upsert({
-    id: userId,
-    email: targetData.user.email ?? null,
-    full_name: String(targetData.user.user_metadata?.full_name ?? ""),
+  return reply(req, 200, {
+    success: true,
+    user_id: userId,
     role,
-    is_active: true,
-  }, { onConflict: "id" });
-  if (profileError) return reply(req, 500, { error: "Staff profile provisioning failed.", detail: profileError.message });
-
-  const { error: auditError } = await admin.from("audit_logs").insert({
-    actor_id: callerData.user.id,
-    action: "PROVISION_STAFF_ROLE",
-    table_name: "profiles",
-    record_id: userId,
-    metadata: { assigned_role: role },
+    result: provisioned,
+    message: "Staff role provisioned and audit event recorded atomically.",
   });
-  if (auditError) return reply(req, 500, { error: "Role was updated but the audit record failed. Suspend launch and investigate.", detail: auditError.message });
-
-  return reply(req, 200, { success: true, user_id: userId, role, message: "Staff role provisioned and audit event recorded." });
 });
