@@ -70,6 +70,7 @@ begin
   if target.status = 'draft' and not exists (
     select 1 from public.programmes
     where id = target.programme_id and is_accepting_applications = true
+      and (target.entry_type = 'returning_applicant' or award_level = target.entry_type)
   ) then
     raise exception 'The selected programme is not currently accepting new applications';
   end if;
