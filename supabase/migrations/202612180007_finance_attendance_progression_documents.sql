@@ -180,7 +180,7 @@ for each row execute function public.guard_payment_record();
 create or replace function public.refresh_fee_assessment_balance()
 returns trigger language plpgsql security definer
 set search_path = public
-as $$
+as $balance$
 declare target_id uuid;
 declare total_paid numeric(12,2);
 declare target_amount numeric(12,2);
@@ -199,7 +199,7 @@ begin
   where id = target_id;
   if tg_op = 'DELETE' then return old; else return new; end if;
 end
-$;
+$balance$;
 drop trigger if exists refresh_fee_balance on public.payment_records;
 create trigger refresh_fee_balance after insert or update or delete on public.payment_records
 for each row execute function public.refresh_fee_assessment_balance();
