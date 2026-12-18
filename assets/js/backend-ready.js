@@ -577,7 +577,10 @@
   }
 
   async function readiness() {
-    const result = { configured: state.configured, sdkLoaded: state.sdkLoaded, authenticated: false, database: false, message: "" };
+    const result = {
+      configured: state.configured, sdkLoaded: state.sdkLoaded, authenticated: false,
+      connection: false, database: false, schemaReady: false, missingTables: [], message: ""
+    };
     if (!state.configured) {
       result.message = "Waiting for the approved Supabase project URL and anon key.";
       return result;
@@ -588,8 +591,26 @@
       result.authenticated = Boolean(session.data && session.data.session);
       const probe = await state.client.from("programmes").select("id", { head: true, count: "exact" });
       if (probe.error) throw probe.error;
-      result.database = true;
-      result.message = "Supabase connection and public programme-table access are responding.";
+      result.connection = true;
+
+      const requiredTables = [
+        "profiles","applications","student_records","academic_sessions","courses",
+        "course_enrollments","results","document_records","verification_requests",
+        "lecturer_course_assignments","course_registration_windows","timetable_entries",
+        "academic_notices","course_assignments","assignment_submissions","fee_assessments",
+        "payment_records","attendance_sessions","attendance_records","academic_progression",
+        "academic_document_issues","student_service_requests","audit_logs"
+      ];
+      const checks = await Promise.all(requiredTables.map(async table => {
+        const { error } = await state.client.from(table).select("*", { head: true, count: "exact" });
+        return { table, ok: !error, error: error?.message || null };
+      }));
+      result.missingTables = checks.filter(x => !x.ok).map(x => x.table);
+      result.schemaReady = result.missingTables.length === 0;
+      result.database = result.connection && result.schemaReady;
+      result.message = result.schemaReady
+        ? "Supabase is reachable and all ten migration tables are responding."
+        : "Supabase is reachable, but the schema is incomplete. Missing or inaccessible tables: " + result.missingTables.join(", ");
     } catch (error) {
       result.message = error.message || "Backend connection check failed.";
     }
