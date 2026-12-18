@@ -184,7 +184,7 @@ jobs:
               if len(parser.ids) != len(set(parser.ids)):
                   errors.append((page_name, "duplicate HTML id"))
               page_text = page.read_text(encoding="utf-8")
-              if 'class="skip-link" href="#main-content"' not in page_text or not __import__("re").search(r"<main\\b[^>]*id=\"main-content\"", page_text):
+              if 'class="skip-link" href="#main-content"' not in page_text or not __import__("re").search(r"<main\b[^>]*id=\"main-content\"", page_text):
                   errors.append((page_name, "missing accessible skip link or main landmark"))
               for link in parser.links:
                   if link.startswith("#"):
