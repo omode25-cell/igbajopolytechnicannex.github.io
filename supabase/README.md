@@ -7,26 +7,33 @@
 4. `migrations/202612180004_scope_lecturer_student_records.sql`
 5. `migrations/202612180005_staff_scope_and_assessment_controls.sql`
 6. `migrations/202612180006_document_and_verification_ownership.sql`
+7. `migrations/202612180007_finance_attendance_progression_documents.sql`
 
-Apply and test in a staging project first. Have the ICT, Registry and data-protection leads review the policies before production.
+Apply and test in a new institution-owned staging project first. Have ICT, Registry, Bursary and the data-protection lead review all policies before production.
 
 ## Core capabilities
 - Supabase Auth profiles with least-privilege applicant defaults.
 - Applicants, applications, student records, programmes, courses and academic sessions.
 - Course registration constrained by student status, programme/level eligibility and open registration windows.
-- Lecturer-course assignments used to scope lecturer access.
-- Timetable, notices, assignments and submissions.
-- Result submission and Registry-only approval enforcement.
-- Private document storage, verification requests and audit trails.
+- Lecturer-course assignments and course-scoped class rosters.
+- Timetable, notices, assignments, submissions and attendance sessions/records.
+- Lecturer result submission and Registry-only result approval.
+- Fee assessments, student-submitted payment references and Bursary reconciliation.
+- Academic progression history that updates student level/status through a Registry-controlled decision.
+- Private document storage and a two-officer transcript/certificate issuance workflow.
+- Verification requests and audit trails.
+
+## Finance boundary
+The Bursary workspace records fee assessments and payment references. It does not initiate transfers, capture card data, call a payment gateway, or independently prove settlement. Bursary staff must reconcile each reference against the institution's bank/provider statement before confirming it. A provider integration requires the institution's merchant account, credentials and approved callback/signature-verification design.
 
 ## Security and operational gates
 - Provision staff roles only through a trusted administrator process. Never expose a service-role key in browser code or GitHub.
 - Require MFA for privileged staff and configure institutional SMTP, backups, alerts, retention and incident response.
-- Test every role with positive and negative access tests. In particular, confirm that students cannot read other students' data, lecturers are limited to assigned courses, and only Registry can approve results.
+- Test every role with positive and negative access tests. Confirm students cannot read other students' data, lecturers are limited to assigned courses, and only Registry can approve results or issue official documents.
+- Academic document approval and final issuance require two different authorised officers. Certificate issuance is blocked unless the student record is marked graduated.
 - Import no real personal data until lawful purpose, privacy notice, retention, data ownership and access controls are approved.
-- Payment gateway, historical data import, transcript/certificate production and external NBTE/JAMB verification integrations require separate authorised implementation.
-- The web adapter is a browser client. Row Level Security is the enforcement boundary; hiding a screen or button is never a security control.
+- Payment gateway, historical data import, digital signatures and external NBTE/JAMB verification integrations require separate authorised implementation.
+- The web adapter is a browser client. Row Level Security and database triggers are the enforcement boundary; hiding a screen or button is never a security control.
 
 ## Security test matrix
-
 Run the staging-only role and negative-access checks in [SECURITY_TEST_MATRIX.md](SECURITY_TEST_MATRIX.md) before importing any real applicant or student data.
