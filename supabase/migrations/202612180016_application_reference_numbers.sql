@@ -7,6 +7,7 @@ create sequence if not exists public.application_number_seq;
 create or replace function public.assign_application_number()
 returns trigger
 language plpgsql
+security definer
 set search_path = public
 as $application_number$
 begin
