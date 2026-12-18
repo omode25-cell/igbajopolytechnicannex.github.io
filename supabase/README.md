@@ -3,7 +3,9 @@
 ## Ordered migrations
 1. `migrations/202612180001_initial_institutional_schema.sql`
 2. `migrations/202612180002_academic_workflows.sql`
-3. `migrations/202612180003_registration_and_result_safeguards.sql`\n4. `migrations/202612180004_scope_lecturer_student_records.sql`\n5. `migrations/202612180005_staff_scope_and_assessment_controls.sql`
+3. `migrations/202612180003_registration_and_result_safeguards.sql`
+4. `migrations/202612180004_scope_lecturer_student_records.sql`
+5. `migrations/202612180005_staff_scope_and_assessment_controls.sql`
 
 Apply and test in a staging project first. Have the ICT, Registry and data-protection leads review the policies before production.
 
