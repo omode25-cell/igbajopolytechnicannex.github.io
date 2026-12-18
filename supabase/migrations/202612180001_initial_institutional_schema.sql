@@ -174,8 +174,8 @@ begin
   rid := coalesce(to_jsonb(new)->>'id', to_jsonb(old)->>'id');
   insert into public.audit_logs(actor_id, action, table_name, record_id)
   values (auth.uid(), tg_op, tg_table_name, rid);
-  return coalesce(new, old);
-end $$;
+  if tg_op = 'DELETE' then return old; else return new; end if;
+end $;
 
 -- Profiles: users can read/update their own non-role fields; role changes are admin-only.
 alter table public.profiles enable row level security;
@@ -309,3 +309,41 @@ create trigger verification_updated_at before update on public.verification_requ
 
 -- Role assignment is deliberately not exposed to end users. Provision roles through
 -- a trusted administrator process/service-role operation after identity verification.
+
+
+-- Prevent privilege escalation through self-service profile updates.
+create or replace function public.prevent_self_role_change()
+returns trigger language plpgsql security definer
+set search_path = public
+as $$
+begin
+  if new.role is distinct from old.role
+     and not public.has_any_role(array['ict_admin','super_admin']::public.app_role[]) then
+    raise exception 'Role changes require an authorised administrator';
+  end if;
+  if new.is_active is distinct from old.is_active
+     and not public.has_any_role(array['ict_admin','super_admin']::public.app_role[]) then
+    raise exception 'Account activation changes require an authorised administrator';
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists protect_profile_privileges on public.profiles;
+create trigger protect_profile_privileges before update on public.profiles
+for each row execute function public.prevent_self_role_change();
+
+-- Create a least-privilege applicant profile automatically after Auth signup.
+create or replace function public.handle_new_auth_user()
+returns trigger language plpgsql security definer
+set search_path = public
+as $$
+begin
+  insert into public.profiles(id, email, full_name, role)
+  values (new.id, new.email, coalesce(new.raw_user_meta_data->>'full_name',''), 'applicant')
+  on conflict (id) do nothing;
+  return new;
+end $$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created after insert on auth.users
+for each row execute function public.handle_new_auth_user();
