@@ -1,32 +1,25 @@
-# Supabase backend foundation — Igbajo Polytechnic
+# Supabase backend — Igbajo Polytechnic
 
-This folder contains the first database migration for a secure institutional backend.
+## Ordered migrations
+1. `migrations/202612180001_initial_institutional_schema.sql`
+2. `migrations/202612180002_academic_workflows.sql`
+3. `migrations/202612180003_registration_and_result_safeguards.sql`
 
-## Architecture
-- Supabase Auth: identity and sign-in (email confirmation/MFA should be enabled before launch).
-- Supabase PostgreSQL: applicants, students, programmes, courses, sessions, enrolments, results, documents and verification requests.
-- Row Level Security: owner-scoped applicant/student access and staff role policies.
-- Supabase Storage: private bucket for applicant/student documents.
-- Audit log: records sensitive application, student-record, result and verification changes.
+Apply and test in a staging project first. Have the ICT, Registry and data-protection leads review the policies before production.
 
-## Apply
-1. Create a Supabase project owned by/approved for Igbajo Polytechnic.
-2. Review this migration with the institution's ICT, registry and data-protection leads.
-3. Apply `migrations/202612180001_initial_institutional_schema.sql` using the Supabase CLI or SQL editor.
-4. Enable email confirmation and MFA for privileged staff. Configure SMTP, backups, retention and alerts.
-5. Provision the first super-admin out-of-band using a trusted server-side process. Never let a user choose or update their own role.
-6. Add programme/session/course data only from verified institutional records.
-7. Run policy tests using separate applicant, student, lecturer, admissions, registrar and administrator accounts.
+## Core capabilities
+- Supabase Auth profiles with least-privilege applicant defaults.
+- Applicants, applications, student records, programmes, courses and academic sessions.
+- Course registration constrained by student status, programme/level eligibility and open registration windows.
+- Lecturer-course assignments used to scope lecturer access.
+- Timetable, notices, assignments and submissions.
+- Result submission and Registry-only approval enforcement.
+- Private document storage, verification requests and audit trails.
 
-## Required environment variables
-Use server-side secrets only. Never commit a Supabase service-role key.
-- `SUPABASE_URL`
-- `SUPABASE_ANON_KEY` (safe for browser when RLS is correctly enabled)
-- `SUPABASE_SERVICE_ROLE_KEY` (server/Edge Function secret only; never expose to browser)
-
-## Important production gates
-- This migration is a foundation, not a completed production SIS/LMS.
-- The institution must approve data ownership, lawful processing, retention, access roles and migration of existing records.
-- National verification/certification must use authorised NBTE/JAMB/other-body channels. No external API is assumed or fabricated here.
-- Payment gateway, email/SMS, transcript generation, grade approval workflows, import validation and incident response need separate implementation and testing.
-- Review policies before importing real personal data. The initial policies are intentionally conservative but still require an institutional security review and automated tests.
+## Security and operational gates
+- Provision staff roles only through a trusted administrator process. Never expose a service-role key in browser code or GitHub.
+- Require MFA for privileged staff and configure institutional SMTP, backups, alerts, retention and incident response.
+- Test every role with positive and negative access tests. In particular, confirm that students cannot read other students' data, lecturers are limited to assigned courses, and only Registry can approve results.
+- Import no real personal data until lawful purpose, privacy notice, retention, data ownership and access controls are approved.
+- Payment gateway, historical data import, transcript/certificate production and external NBTE/JAMB verification integrations require separate authorised implementation.
+- The web adapter is a browser client. Row Level Security is the enforcement boundary; hiding a screen or button is never a security control.
