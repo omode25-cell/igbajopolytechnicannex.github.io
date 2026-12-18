@@ -532,7 +532,7 @@
     if (!user) throw new Error("Sign in first.");
     if (!(file instanceof File)) throw new Error("Choose a document file.");
     if (!["application/pdf"].includes(file.type)) throw new Error("Academic documents must be uploaded as PDF files.");
-    if (file.size > 15 * 1024 * 1024) throw new Error("File exceeds the 15 MB limit.");
+    if (file.size > 10 * 1024 * 1024) throw new Error("File exceeds the private storage bucket's 10 MB limit.");
     const student = await client.from("student_records").select("id,user_id").eq("id", studentId).single();
     if (student.error) throw student.error;
     const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
