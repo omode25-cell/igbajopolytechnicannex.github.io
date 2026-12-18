@@ -37,7 +37,7 @@ Create synthetic student records for Student A and Student B, two programmes, tw
 7. Assignment scores cannot exceed the assignment's configured maximum.
 8. An applicant cannot create document metadata linked to another applicant's application or another student's record.
 9. A student cannot create a verification request for another student's record.
-10. No user can grant themselves a staff role or reactivate their own account.
+10. No user can grant themselves a staff role or reactivate their own account. Staff provisioning must reject a target who already has a student role or a different staff role; a separate, approved role-change process is required.
 11. Anonymous users can read only published public programmes and notices intended for everyone; no private student data or documents.
 12. Storage objects remain private; a user cannot guess another user's storage path and retrieve the file.
 
