@@ -23,12 +23,12 @@ The application now has applicant and student self-service, lecturer and Registr
 - `supabase/functions/matriculate-applicant/`: Registry-only applicant-to-student conversion.
 
 ## Activation sequence
-1. Create an institution-owned Supabase project. Confirm data location, privacy, retention and processor agreements with the Polytechnic.
-2. Have ICT, Registry, Bursary and the data-protection lead review all eight SQL migrations in order. Apply them to a staging project first.
+1. Create an institution-owned Supabase project. Confirm the organisation's data-residency, privacy, retention, backup and processor requirements with the Polytechnic before entering personal data.
+2. Have ICT, Registry, Bursary and the data-protection lead review all eleven SQL migrations in `supabase/migrations/` in filename order. Apply them to a staging project first; the repository CI validates the migrations against PostgreSQL but does not deploy them to the institution's Supabase project.
 3. Configure Auth email confirmation, institutional SMTP, MFA for privileged accounts, backups, monitoring and incident alerts.
-4. Provision the first Super Administrator through a controlled, audited out-of-band process. Then deploy `supabase/functions/provision-staff` and set its secrets in Supabase. Deploy `supabase/functions/provision-staff` and use `provision_staff_role` for subsequent staff role changes. Never expose the service-role key in the browser, GitHub, or this repository.
+4. Provision the first Super Administrator through a controlled, audited out-of-band process. Then deploy both `supabase/functions/provision-staff` and `supabase/functions/matriculate-applicant`; set `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` and `ALLOWED_ORIGIN` as Supabase Edge Function secrets. Use `provision_staff_role` for subsequent staff role changes. Never expose the service-role key in the browser, GitHub, this repository, or chat.
 5. Populate verified programmes, academic sessions, courses, registration windows, lecturer assignments and student records. Import fee schedules only after Finance approval.
-6. Configure `assets/js/backend-config.js` with only the approved Supabase project URL and public anon/publishable key. The anon key is intended for browser use only because RLS enforces access.
+6. Configure `assets/js/backend-config.js` with only the approved Supabase project URL and public anon/publishable key. The anon key is intended for browser use only because RLS enforces access. Do not add a database password, personal access token or service-role key to this file.
 7. Test with separate applicant, student, lecturer, admissions, registrar, bursary and ICT accounts. Test cross-student access, lecturer course boundaries, Registry result/document controls, and payment reconciliation using synthetic records.
 8. Configure an approved payment provider separately if automated payment confirmation is required. Never mark a payment confirmed from a student-submitted reference alone.
 9. Only after approval, connect the existing admissions records and national-body verification workflows using documented institutional integrations.
@@ -40,6 +40,15 @@ The application now has applicant and student self-service, lecturer and Registr
 - Lecturers: `listMyAssignedCourses()`, `listCourseRoster()`, `createCourseAssignment()`, `listCourseAssignments()`, `listCourseSubmissions()`, `gradeAssignmentSubmission()`, `submitCourseResult()`, `createAttendanceSession()`, `saveAttendance()`.
 - Registry: `listApplicationsForReview()`, `matriculateApplicant()`, `updateApplicationStatus()`, `listDocumentsForReview()`, `reviewDocument()`, `listResultsForModeration()`, `approveResult()`, `returnResult()`, `recordAcademicProgression()`, `uploadAcademicIssueFile()`, `updateAcademicDocumentIssue()`.
 - Bursary: `listFeeAssessments()`, `createFeeAssessment()`, `createPaymentReference()`, `listPaymentRecords()`, `updatePaymentRecord()`.
+
+## Project handover information required before connection
+Supply these through an institution-approved secure channel, not a public Git commit:
+- The approved Supabase project URL (or project reference) and confirmation that the project is owned/controlled by the Polytechnic.
+- The public anon/publishable key, which is designed for browser use and will be placed in `assets/js/backend-config.js` only after approval.
+- Confirmation that a staging project is available and the named ICT administrator can apply migrations and deploy Edge Functions.
+- The approved, encrypted export files for the import templates, plus the Registry/Bursary data owner and written approval for each dataset.
+
+The service-role key is not needed in the website configuration and should not be sent in chat. The institution's Supabase administrator must enter it directly into Supabase Edge Function secrets. Do not send passwords, private keys, student records or unredacted exports through this conversation.
 
 ## Still requiring institutional or provider access
 - Institution-owned Supabase project, verified staff identities, role provisioning and production data import.
