@@ -9,7 +9,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     if(restoreFocus)toggle.focus();
   };
   if(nav){
-    const currentPath=window.location.pathname.replace(/\\/$/,'/index.html');
+    const currentPath=window.location.pathname.endsWith('/')?window.location.pathname+'index.html':window.location.pathname;
     nav.querySelectorAll('a[href]').forEach(link=>{
       const href=link.getAttribute('href');
       if(!href||href.startsWith('#'))return;
