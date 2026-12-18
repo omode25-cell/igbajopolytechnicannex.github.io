@@ -111,6 +111,8 @@ begin
     raise exception 'Upload the required documents before submission: %', array_to_string(missing_documents, ', ');
   end if;
 
+  perform set_config('igbajo.application_submission', 'on', true);
+
   update public.applications
   set status = 'submitted', submitted_at = now(), updated_at = now()
   where id = target.id;
