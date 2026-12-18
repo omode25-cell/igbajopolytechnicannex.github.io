@@ -25,7 +25,7 @@ Apply and test in a new institution-owned staging project first. Have ICT, Regis
 - Applicants, applications, student records, programmes, courses and academic sessions.
 - Course registration constrained by student status, programme/level eligibility and open registration windows.
 - Lecturer-course assignments and course-scoped class rosters.
-- Timetable, notices, assignments, submissions and attendance sessions/records.
+- Registry-managed course-registration windows, timetable, notices, assignments, submissions and attendance sessions/records.
 - Lecturer result submission and Registry-only result approval.
 - Fee assessments, student-submitted payment references and Bursary reconciliation.
 - Academic progression history that updates student level/status through a Registry-controlled decision.
