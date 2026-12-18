@@ -5,7 +5,7 @@ The application now has a prepared student portal and staff workspace, a Supabas
 ## Components
 - `supabase/migrations/202612180001_initial_institutional_schema.sql`: identity profiles, applicant applications, student records, programmes, courses, sessions, enrolments, results, document metadata, verification requests, audit logs and private document bucket.
 - `supabase/migrations/202612180002_academic_workflows.sql`: lecturer-course assignments, registration windows, timetable, notices, assignments, submissions and course-scoped lecturer access.
-- `supabase/migrations/202612180003_registration_and_result_safeguards.sql`: eligibility-scoped course registration and Registry-only result approval safeguards.
+- `supabase/migrations/202612180003_registration_and_result_safeguards.sql`: eligibility-scoped course registration and Registry-only result approval safeguards.\n- `supabase/migrations/202612180004_scope_lecturer_student_records.sql`: restrict lecturer student-record visibility to assigned classes.
 - `assets/js/backend-ready.js`: Supabase client, authentication, applicant draft/document operations and student academic operations.
 - `student-portal.html`: applicant account creation, sign-in, student dashboard, registration, assignments, approved results, timetable and verification request interface.
 - `staff-workspace.html`: staff authentication entry point and operational module directory.
