@@ -15,6 +15,7 @@
 12. `migrations/202612180012_registry_document_storage_uploads.sql`
 13. `migrations/202612180013_staff_role_overwrite_guard.sql`
 14. `migrations/202612180014_application_submission_workflow.sql`
+15. `migrations/202612180015_application_status_state_machine.sql`
 
 Apply and test in a new institution-owned staging project first. Have ICT, Registry, Bursary and the data-protection lead review all policies before production.
 
@@ -33,7 +34,7 @@ Apply and test in a new institution-owned staging project first. Have ICT, Regis
 - Atomic conversion of an offered, email-verified applicant into a student record by authorised Registry staff.
 - Registry/Super Administrator upload of controlled academic-document drafts into a student's private storage folder; the bucket remains private.
 - Staff provisioning cannot overwrite existing student or differently privileged staff accounts.
-- Applicants save personal details, attach documents to a draft, and submit only after the active Admissions checklist is satisfied and the programme is accepting applications.
+- Applicants save personal details, attach documents to a draft, and submit only after the active Admissions checklist is satisfied and the programme is accepting applications. Database triggers enforce the application state machine and prevent bypassing the submission step.
 - Verification requests and audit trails.
 
 ## Staff administration
