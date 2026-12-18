@@ -209,6 +209,24 @@
       .in("enrollment_id", ids).eq("workflow_status", "approved");
   }
 
+  async function listPublicProgrammes() {
+    return requireClient().from("programmes")
+      .select("id,code,title,award_level,department,nbte_status,is_accepting_applications")
+      .eq("is_accepting_applications", true).order("title");
+  }
+
+  async function listMyDocuments() {
+    return requireClient().from("document_records")
+      .select("id,document_type,original_filename,mime_type,file_size_bytes,review_status,created_at,storage_path")
+      .order("created_at", { ascending: false });
+  }
+
+  async function getMyDocumentUrl(storagePath) {
+    const client = requireClient();
+    const bucket = cfg.storageBucket || "student-private-documents";
+    return client.storage.from(bucket).createSignedUrl(storagePath, 60);
+  }
+
   async function readiness() {
     const result = { configured: state.configured, sdkLoaded: state.sdkLoaded, authenticated: false, database: false, message: "" };
     if (!state.configured) {
