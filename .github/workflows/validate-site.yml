@@ -76,7 +76,9 @@ jobs:
             echo "Applying $migration"
             psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
           done
-      - name: Validate empty institutional import templates\n        run: python3 tools/validate_imports.py\n      - name: Check page scripts, required files and local links
+      - name: Validate empty institutional import templates
+        run: python3 tools/validate_imports.py
+      - name: Check page scripts, required files and local links
         run: |
           python3 - <<'PY'
           from html.parser import HTMLParser
