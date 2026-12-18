@@ -1,6 +1,6 @@
 # Backend activation runbook
 
-The application now has applicant and student self-service, lecturer and Registry workspaces, a Bursary workspace, an academic-records workspace, a Supabase adapter and ten ordered database migrations. It remains safe to browse while the institution's database is not configured.
+The application now has applicant and student self-service, lecturer and Registry workspaces, a Bursary workspace, an academic-records workspace, a Supabase adapter and eleven ordered database migrations. It remains safe to browse while the institution's database is not configured.
 
 ## Components
 - Migrations 001–006: identity, admissions, student records, academic workflows, scoped access, private documents and verification ownership.
@@ -8,6 +8,7 @@ The application now has applicant and student self-service, lecturer and Registr
 - `supabase/migrations/202612180008_timetable_conflict_prevention.sql`: prevent overlapping course, room and assigned lecturer bookings.
 - `supabase/migrations/202612180009_student_continuation_requests.sql`: authenticated student resumption/deferment/reinstatement requests and Registry-controlled academic status changes.
 - `supabase/migrations/202612180010_atomic_staff_provisioning.sql`: atomic staff-role provisioning restricted to the Supabase service role.
+- `supabase/migrations/202612180011_secure_applicant_matriculation.sql`: offered-applicant conversion, applicant-to-student role transition and atomic student-record creation.
 - `assets/js/backend-ready.js`: authentication, applicant/student services, lecturer operations, Registry review, finance, attendance, progression and document-issuance operations.
 - `student-portal.html`: applicant drafts, private document uploads, registration, assignments, approved results, timetable, attendance, verification requests, issued academic documents and academic continuation requests.
 - `lecturer-workspace.html`: assigned courses, rosters, assignment publication, marking, result submission and attendance capture.
@@ -19,6 +20,7 @@ The application now has applicant and student self-service, lecturer and Registr
 - `data-import/` and `tools/validate_imports.py`: empty CSV templates and offline cross-file validation before a separately authorised server-side import.
 - `backend-status.html`: backend readiness diagnostics.
 - `supabase/functions/provision-staff/`: server-side staff provisioning function; service-role secrets stay in Supabase.
+- `supabase/functions/matriculate-applicant/`: Registry-only applicant-to-student conversion.
 
 ## Activation sequence
 1. Create an institution-owned Supabase project. Confirm data location, privacy, retention and processor agreements with the Polytechnic.
@@ -36,7 +38,7 @@ The application now has applicant and student self-service, lecturer and Registr
 - Applicants: `createApplicationDraft()`, `listMyApplications()`, `listPublicProgrammes()`, `uploadMyDocument()`, `listMyDocuments()`.
 - Students: `getMyStudentRecord()`, `listMyEnrollments()`, `listOpenRegistrationWindows()`, `listActiveCourses()`, `registerCourse()`, `listMyTimetable()`, `listMyAttendance()`, `listMyAssignments()`, `submitAssignment()`, `listMyResults()`, `requestVerification()`, `listAcademicDocumentIssues()`.
 - Lecturers: `listMyAssignedCourses()`, `listCourseRoster()`, `createCourseAssignment()`, `listCourseAssignments()`, `listCourseSubmissions()`, `gradeAssignmentSubmission()`, `submitCourseResult()`, `createAttendanceSession()`, `saveAttendance()`.
-- Registry: `listApplicationsForReview()`, `updateApplicationStatus()`, `listDocumentsForReview()`, `reviewDocument()`, `listResultsForModeration()`, `approveResult()`, `returnResult()`, `recordAcademicProgression()`, `uploadAcademicIssueFile()`, `updateAcademicDocumentIssue()`.
+- Registry: `listApplicationsForReview()`, `matriculateApplicant()`, `updateApplicationStatus()`, `listDocumentsForReview()`, `reviewDocument()`, `listResultsForModeration()`, `approveResult()`, `returnResult()`, `recordAcademicProgression()`, `uploadAcademicIssueFile()`, `updateAcademicDocumentIssue()`.
 - Bursary: `listFeeAssessments()`, `createFeeAssessment()`, `createPaymentReference()`, `listPaymentRecords()`, `updatePaymentRecord()`.
 
 ## Still requiring institutional or provider access
