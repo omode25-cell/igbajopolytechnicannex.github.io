@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import os
 import re
 import sys
 import uuid
@@ -10,7 +11,7 @@ from datetime import date
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1] / "data-import" / "templates"
+ROOT = Path(os.environ.get("IGBAJO_IMPORT_TEMPLATES", Path(__file__).resolve().parents[1] / "data-import" / "templates"))
 SCHEMAS = {
     "programmes.csv": ["code","title","award_level","department","nbte_status","status_checked_at","is_accepting_applications"],
     "academic_sessions.csv": ["name","starts_on","ends_on","is_current"],
@@ -98,7 +99,7 @@ for line, row in enumerate(students, 2):
         errors.append(f"students.csv:{line}: auth_user_id must be the UUID of an existing, approved Supabase Auth account")
     if not row.get("full_name", ""):
         errors.append(f"students.csv:{line}: full_name is required for Registry reconciliation")
-    if not row.get("programme_code","").casefold() in programme_codes:
+    if row.get("programme_code","").casefold() not in programme_codes:
         errors.append(f"students.csv:{line}: programme_code does not match programmes.csv")
     if row.get("entry_session","").casefold() not in session_names:
         errors.append(f"students.csv:{line}: entry_session does not match academic_sessions.csv")
@@ -119,7 +120,9 @@ for line, row in enumerate(courses, 2):
         errors.append(f"courses.csv:{line}: is_active must be true or false")
 
 for line, row in enumerate(assignments, 2):
-    if not re.fullmatch(r"[0-9a-fA-F-]{36}", row.get("lecturer_auth_user_id","")):
+    try:
+        uuid.UUID(row.get("lecturer_auth_user_id", ""))
+    except (ValueError, AttributeError):
         errors.append(f"lecturer_assignments.csv:{line}: lecturer_auth_user_id must be an existing Auth UUID")
     if row.get("course_code","").casefold() not in course_codes:
         errors.append(f"lecturer_assignments.csv:{line}: course_code does not match courses.csv")
