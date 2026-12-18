@@ -93,7 +93,8 @@ jobs:
               "supabase/migrations/202612180004_scope_lecturer_student_records.sql",
               "supabase/migrations/202612180005_staff_scope_and_assessment_controls.sql",
               "supabase/migrations/202612180006_document_and_verification_ownership.sql",
-              "supabase/migrations/202612180007_finance_attendance_progression_documents.sql",\n              "supabase/migrations/202612180008_timetable_conflict_prevention.sql",
+              "supabase/migrations/202612180007_finance_attendance_progression_documents.sql",
+              "supabase/migrations/202612180008_timetable_conflict_prevention.sql",
           ]
           missing = [path for path in required if not Path(path).is_file()]
           if missing:
