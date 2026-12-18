@@ -1,0 +1,48 @@
+# Security test matrix — staging only
+
+Run these tests only in an institution-owned staging Supabase project using synthetic accounts and records. Never use real student data for initial permission testing.
+
+## Test identities
+Create separate test users and provision their roles through the trusted administrator process:
+- Applicant A and Applicant B
+- Student A and Student B
+- Lecturer A and Lecturer B
+- Admissions Officer
+- Registrar
+- Bursar
+- ICT Administrator / Super Administrator
+
+Create synthetic student records for Student A and Student B, two programmes, two sessions, and courses assigned separately to Lecturer A and Lecturer B.
+
+## Required positive tests
+
+| Identity | Expected access |
+|---|---|
+| Applicant A | Own profile, own draft applications, own applicant details and own uploaded documents |
+| Student A | Own student record, own enrolments, own timetable, published assignments, approved results and own verification requests |
+| Lecturer A | Assigned course, enrolled class roster, assignments and submissions for assigned courses; submit marks/results |
+| Admissions Officer | Application queue, applicant details and document review |
+| Registrar | Institutional student records, course/session setup, registration windows, result moderation and verification request handling |
+| Bursar | No broader academic record access is granted by the initial role policy; finance-specific scope must be implemented before bursary use |
+| ICT / Super Admin | Approved administrative and audit functions according to institutional policy |
+
+## Required negative tests
+
+1. Applicant A cannot read, edit or upload against Applicant B's application or student record.
+2. Student A cannot read Student B's profile, record, documents, enrolments, results or verification requests.
+3. Student A cannot register a course outside an open registration window, for a different programme/level, or when their academic status is not active.
+4. Lecturer A cannot read Lecturer B's assigned courses, class roster, submissions or results.
+5. Lecturer A cannot change a result to the approved state; only Registrar or Super Admin may approve.
+6. A lecturer cannot modify a result after it has been approved.
+7. Assignment scores cannot exceed the assignment's configured maximum.
+8. An applicant cannot create document metadata linked to another applicant's application or another student's record.
+9. A student cannot create a verification request for another student's record.
+10. No user can grant themselves a staff role or reactivate their own account.
+11. Anonymous users can read only published public programmes and notices intended for everyone; no private student data or documents.
+12. Storage objects remain private; a user cannot guess another user's storage path and retrieve the file.
+
+## Launch acceptance evidence
+For each test, record the account role, action attempted, expected result, actual result, timestamp and reviewer. Require all negative tests to pass before loading production records. Also test backup restoration, account recovery, MFA, email delivery, audit logging and incident response.
+
+## Known not-yet-built areas
+Finance/bursary, payment reconciliation, attendance, timetable administration, transcript/certificate generation, bulk data import, official ePortal integration and national-body API integration require additional scoped implementation and institutional sign-off.
