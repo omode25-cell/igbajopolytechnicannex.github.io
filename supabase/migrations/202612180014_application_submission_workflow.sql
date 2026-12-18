@@ -61,8 +61,8 @@ begin
   if not found then
     raise exception 'Application was not found for this applicant';
   end if;
-  if target.status <> 'draft' then
-    raise exception 'Only a draft application can be submitted';
+  if target.status not in ('draft','awaiting_documents') then
+    raise exception 'Only a draft or an application returned for documents can be submitted';
   end if;
   if target.programme_id is null or coalesce(trim(target.intake),'') = '' then
     raise exception 'Select a programme and enter the intended intake before submission';
@@ -77,6 +77,7 @@ begin
     select 1 from public.applicant_details d
     where d.applicant_id = actor_id
       and d.date_of_birth is not null
+      and d.date_of_birth <= current_date
       and coalesce(trim(d.address),'') <> ''
       and coalesce(trim(d.state_of_origin),'') <> ''
       and coalesce(trim(d.lga),'') <> ''
@@ -127,4 +128,4 @@ revoke all on function public.submit_application(uuid) from public, anon;
 grant execute on function public.submit_application(uuid) to authenticated;
 
 comment on function public.submit_application(uuid) is
-'Applicant-owned application submission. Requires active applicant role, accepting programme, complete applicant details and every active required document configured for the entry route.';
+'Applicant-owned application submission or resubmission. Requires active applicant role, accepting programme, complete applicant details and every active required document configured for the entry route.';
