@@ -6,6 +6,7 @@ Public website and prepared institutional application source for Igbajo Polytech
 - `/` — institutional gateway and programme register snapshot
 - `/admissions.html` — applicant route guide and existing admissions portal handoff
 - `/student-services.html` — returning student, resumption and academic lifecycle guide
+- Student Portal includes authenticated Registry requests for resumption, deferment, reinstatement, withdrawal and clearance
 - `/student-portal.html` — applicant and student self-service
 - `/staff-workspace.html` — staff workspace directory
 - `/lecturer-workspace.html` — assigned course, roster, assessment, result and attendance operations
