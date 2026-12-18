@@ -50,7 +50,7 @@ jobs:
           );
           create function auth.uid() returns uuid
           language sql stable
-          as $ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $;
+          as $fn$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $fn$;
           create schema storage;
           create table storage.buckets (
             id text primary key,
@@ -68,7 +68,7 @@ jobs:
           );
           create function storage.foldername(path text) returns text[]
           language sql immutable
-          as $ select string_to_array(path, '/') $;
+          as $fn$ select string_to_array(path, '/') $fn$;
           SQL
           for migration in supabase/migrations/*.sql; do
             echo "Applying $migration"
