@@ -483,6 +483,31 @@
     }).select().single();
   }
 
+  async function createStudentServiceRequest({ requestType, reason, requestedEffectiveDate }) {
+    const student = await getMyStudentRecord();
+    if (student.error) throw student.error;
+    if (!student.data) throw new Error("Only a linked student account can submit an academic continuation request.");
+    const { data: { user }, error } = await requireClient().auth.getUser();
+    if (error) throw error;
+    return requireClient().from("student_service_requests").insert({
+      student_id: student.data.id, request_type: requestType, reason,
+      requested_effective_date: requestedEffectiveDate || null,
+      requested_by: user.id, status: "submitted"
+    }).select().single();
+  }
+
+  async function listStudentServiceRequests() {
+    return requireClient().from("student_service_requests")
+      .select("id,request_number,student_id,request_type,reason,requested_effective_date,status,review_note,created_at,updated_at,student_records(matric_number,current_level,academic_status)")
+      .order("created_at", { ascending: false });
+  }
+
+  async function updateStudentServiceRequest({ requestId, status, reviewNote }) {
+    return requireClient().from("student_service_requests")
+      .update({ status, review_note: reviewNote || null })
+      .eq("id", requestId).select().single();
+  }
+
   async function listAcademicProgression(studentId) {
     let query = requireClient().from("academic_progression")
       .select("id,student_id,from_level,to_level,decision,effective_on,reason,created_at,student_records(matric_number)")
@@ -569,7 +594,7 @@
     createPaymentReference, listPaymentRecords, updatePaymentRecord,
     listTimetableEntries, createTimetableEntry, deleteTimetableEntry, createAcademicNotice, listAcademicNotices,
     listCourseAttendanceSessions, createAttendanceSession, listAttendanceRecords,
-    saveAttendance, listMyAttendance, recordAcademicProgression, listAcademicProgression,
+    saveAttendance, listMyAttendance, createStudentServiceRequest, listStudentServiceRequests, updateStudentServiceRequest,\n    recordAcademicProgression, listAcademicProgression,
     uploadAcademicIssueFile, listAcademicDocumentIssues, updateAcademicDocumentIssue
   });
 })();
