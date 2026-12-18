@@ -53,7 +53,7 @@ async function loadDashboard(){
  const [student,applications,programmes,documents,enrol,windows,assignments,results,timetable,requests,attendance]=await Promise.all([
  IgbajoBackend.getMyStudentRecord(),IgbajoBackend.listMyApplications(),IgbajoBackend.listPublicProgrammes(),
  IgbajoBackend.listMyDocuments(),IgbajoBackend.listMyEnrollments(),IgbajoBackend.listOpenRegistrationWindows(),
- IgbajoBackend.listMyAssignments(),IgbajoBackend.listMyResults(),IgbajoBackend.listMyTimetable(),IgbajoBackend.listMyVerificationRequests(),IgbajoBackend.listMyAttendance(),IgbajoBackend.listMyAttendance()
+ IgbajoBackend.listMyAssignments(),IgbajoBackend.listMyResults(),IgbajoBackend.listMyTimetable(),IgbajoBackend.listMyVerificationRequests(),IgbajoBackend.listMyAttendance()
  ]);
  for(const r of [student,applications,programmes,documents,enrol,windows,assignments,results,timetable,requests,attendance]) if(r.error)throw r.error;
  renderApplications(applications.data||[]);renderProgrammeOptions(programmes.data||[]);renderDocuments(documents.data||[]);
