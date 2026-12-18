@@ -28,7 +28,7 @@ Create synthetic student records for Student A and Student B, two programmes, tw
 
 ## Required negative tests
 
-1. Applicant A cannot read, edit or upload against Applicant B's application or student record.
+1. Applicant A cannot read, edit or upload against Applicant B's application or student record. An applicant cannot submit another applicant's draft or submit without complete personal details, the active programme and every configured required document.
 2. Student A cannot read Student B's profile, record, documents, enrolments, results or verification requests.
 3. Student A cannot register a course outside an open registration window, for a different programme/level, or when their academic status is not active.
 4. Lecturer A cannot read Lecturer B's assigned courses, class roster, submissions or results.
@@ -55,6 +55,8 @@ Create synthetic student records for Student A and Student B, two programmes, tw
 21. A certificate cannot be issued unless Registry has recorded the student as graduated.
 22. An academic document cannot be issued unless it has first been approved by a different authorised officer.
 23. Registry document PDFs remain in the private bucket; unauthorised users cannot access signed URLs or another student's folder.
+30. Applicants cannot submit a draft when Admissions has not configured an active required-document checklist for that entry route; an applicant can submit only their own complete draft.
+
 24. Registry can upload a draft PDF only into the private folder of an existing student record; a student cannot upload into another student's folder; anonymous users cannot upload or read any object.
 
 27. Student A can submit a resumption request only for Student A; Student A cannot alter its review status.
