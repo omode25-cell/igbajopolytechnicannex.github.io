@@ -13,7 +13,7 @@ Public website and prepared institutional application source for Igbajo Polytech
 - `/registry-workspace.html` — admissions, document, result and verification request review
 - `/bursary-workspace.html` — fee assessment and payment-reference reconciliation
 - `/academic-records-workspace.html` — progression decisions and controlled transcript/certificate issuance
-- `/academic-operations.html` — timetable scheduling and academic notices
+- `/academic-operations.html` — registration windows, timetable scheduling and academic notices
 - `/ict-admin.html` — institutional account directory, audit events and controlled staff provisioning
 - `/backend-status.html` — backend readiness diagnostics
 
