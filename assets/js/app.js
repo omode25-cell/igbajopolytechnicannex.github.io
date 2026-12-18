@@ -8,6 +8,21 @@ document.addEventListener('DOMContentLoaded',()=>{
     toggle.setAttribute('aria-label','Open navigation');
     if(restoreFocus)toggle.focus();
   };
+  if(nav){
+    const currentPath=window.location.pathname.replace(/\\/$/,'/index.html');
+    nav.querySelectorAll('a[href]').forEach(link=>{
+      const href=link.getAttribute('href');
+      if(!href||href.startsWith('#'))return;
+      try{
+        const target=new URL(href,window.location.href);
+        if(target.origin===window.location.origin&&target.pathname===currentPath){
+          link.setAttribute('aria-current','page');
+        }else{
+          link.removeAttribute('aria-current');
+        }
+      }catch(_error){}
+    });
+  }
   if(toggle&&nav){
     if(!nav.id)nav.id='primary-navigation';
     toggle.setAttribute('aria-controls',nav.id);
