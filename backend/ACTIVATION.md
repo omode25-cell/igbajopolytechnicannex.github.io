@@ -1,15 +1,16 @@
 # Backend activation runbook
 
-The application now has applicant and student self-service, lecturer and Registry workspaces, a Bursary workspace, an academic-records workspace, a Supabase adapter and eight ordered database migrations. It remains safe to browse while the institution's database is not configured.
+The application now has applicant and student self-service, lecturer and Registry workspaces, a Bursary workspace, an academic-records workspace, a Supabase adapter and nine ordered database migrations. It remains safe to browse while the institution's database is not configured.
 
 ## Components
 - Migrations 001–006: identity, admissions, student records, academic workflows, scoped access, private documents and verification ownership.
 - `supabase/migrations/202612180007_finance_attendance_progression_documents.sql`: fee assessments, pending payment references, Bursary verification, attendance, progression history and two-officer academic document issuance.
 - `supabase/migrations/202612180008_timetable_conflict_prevention.sql`: prevent overlapping course, room and assigned lecturer bookings.
+- `supabase/migrations/202612180009_student_continuation_requests.sql`: authenticated student resumption/deferment/reinstatement requests and Registry-controlled academic status changes.
 - `assets/js/backend-ready.js`: authentication, applicant/student services, lecturer operations, Registry review, finance, attendance, progression and document-issuance operations.
-- `student-portal.html`: applicant drafts, private document uploads, registration, assignments, approved results, timetable, attendance, verification requests and issued academic documents.
+- `student-portal.html`: applicant drafts, private document uploads, registration, assignments, approved results, timetable, attendance, verification requests, issued academic documents and academic continuation requests.
 - `lecturer-workspace.html`: assigned courses, rosters, assignment publication, marking, result submission and attendance capture.
-- `registry-workspace.html`: application/document review, result moderation and internal verification request tracking.
+- `registry-workspace.html`: application/document review, result moderation, verification tracking and student continuation request review.
 - `bursary-workspace.html`: fee assessment, student payment-reference submission and Bursary reconciliation.
 - `academic-records-workspace.html`: Registry progression decisions and two-officer transcript/certificate issuance.
 - `academic-operations.html`: Registry timetable scheduling and audience-targeted notices.
@@ -27,7 +28,7 @@ The application now has applicant and student self-service, lecturer and Registr
 9. Only after approval, connect the existing admissions records and national-body verification workflows using documented institutional integrations.
 
 ## Current adapter operations
-- Auth: `readiness()`, `signUp()`, `signIn()`, `signOut()`, `getSession()`, `getMyProfile()`.
+- Auth: `readiness()`, `signUp()`, `signIn()`, `signOut()`, `getSession()`, `getMyProfile()`, `createStudentServiceRequest()`, `listStudentServiceRequests()`, `updateStudentServiceRequest()`.
 - Applicants: `createApplicationDraft()`, `listMyApplications()`, `listPublicProgrammes()`, `uploadMyDocument()`, `listMyDocuments()`.
 - Students: `getMyStudentRecord()`, `listMyEnrollments()`, `listOpenRegistrationWindows()`, `listActiveCourses()`, `registerCourse()`, `listMyTimetable()`, `listMyAttendance()`, `listMyAssignments()`, `submitAssignment()`, `listMyResults()`, `requestVerification()`, `listAcademicDocumentIssues()`.
 - Lecturers: `listMyAssignedCourses()`, `listCourseRoster()`, `createCourseAssignment()`, `listCourseAssignments()`, `listCourseSubmissions()`, `gradeAssignmentSubmission()`, `submitCourseResult()`, `createAttendanceSession()`, `saveAttendance()`.
