@@ -292,6 +292,17 @@ drop trigger if exists apply_academic_progression on public.academic_progression
 create trigger apply_academic_progression after insert on public.academic_progression
 for each row execute function public.apply_academic_progression();
 
+create policy "Registry uploads issued documents into student private folders"
+on storage.objects for insert to authenticated
+with check (
+  bucket_id = 'student-private-documents'
+  and public.has_any_role(array['registrar','super_admin']::public.app_role[])
+  and exists (
+    select 1 from public.student_records s
+    where s.user_id::text = (storage.foldername(name))[1]
+  )
+);
+
 alter table public.academic_document_issues enable row level security;
 create policy "students read own issued academic documents"
 on public.academic_document_issues for select to authenticated
