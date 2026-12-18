@@ -9,6 +9,7 @@ The application now has applicant and student self-service, lecturer and Registr
 - `supabase/migrations/202612180009_student_continuation_requests.sql`: authenticated student resumption/deferment/reinstatement requests and Registry-controlled academic status changes.
 - `supabase/migrations/202612180010_atomic_staff_provisioning.sql`: atomic staff-role provisioning restricted to the Supabase service role.
 - `supabase/migrations/202612180011_secure_applicant_matriculation.sql`: offered-applicant conversion, applicant-to-student role transition and atomic student-record creation.
+- `supabase/migrations/202612180012_registry_document_storage_uploads.sql`: allows authorised Registry staff to upload controlled academic-document drafts into the student's private storage folder without making the bucket public.
 - `assets/js/backend-ready.js`: authentication, applicant/student services, lecturer operations, Registry review, finance, attendance, progression and document-issuance operations.
 - `student-portal.html`: applicant drafts, private document uploads, registration, assignments, approved results, timetable, attendance, verification requests, issued academic documents and academic continuation requests.
 - `lecturer-workspace.html`: assigned courses, rosters, assignment publication, marking, result submission and attendance capture.
@@ -24,7 +25,7 @@ The application now has applicant and student self-service, lecturer and Registr
 
 ## Activation sequence
 1. Create an institution-owned Supabase project. Confirm the organisation's data-residency, privacy, retention, backup and processor requirements with the Polytechnic before entering personal data.
-2. Have ICT, Registry, Bursary and the data-protection lead review all eleven SQL migrations in `supabase/migrations/` in filename order. Apply them to a staging project first; the repository CI validates the migrations against PostgreSQL but does not deploy them to the institution's Supabase project.
+2. Have ICT, Registry, Bursary and the data-protection lead review all twelve SQL migrations in `supabase/migrations/` in filename order. Apply them to a staging project first; the repository CI validates the migrations against PostgreSQL but does not deploy them to the institution's Supabase project.
 3. Configure Auth email confirmation, institutional SMTP, MFA for privileged accounts, backups, monitoring and incident alerts.
 4. Provision the first Super Administrator through a controlled, audited out-of-band process. Then deploy both `supabase/functions/provision-staff` and `supabase/functions/matriculate-applicant`; set `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` and `ALLOWED_ORIGIN` as Supabase Edge Function secrets. Use `provision_staff_role` for subsequent staff role changes. Never expose the service-role key in the browser, GitHub, this repository, or chat.
 5. Populate verified programmes, academic sessions, courses, registration windows, lecturer assignments and student records. The current CSV utility performs offline preflight validation only; it is not a database importer. Student rows must map to existing, verified Supabase Auth accounts by `auth_user_id`, reconciled against the institutional email/account register. Import fee schedules only after Finance approval.
