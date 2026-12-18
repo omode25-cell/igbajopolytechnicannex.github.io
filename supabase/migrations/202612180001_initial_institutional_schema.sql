@@ -168,14 +168,14 @@ begin new.updated_at = now(); return new; end $$;
 create or replace function public.write_audit_log()
 returns trigger language plpgsql security definer
 set search_path = public
-as $$
+as $audit$
 declare rid text;
 begin
   rid := coalesce(to_jsonb(new)->>'id', to_jsonb(old)->>'id');
   insert into public.audit_logs(actor_id, action, table_name, record_id)
   values (auth.uid(), tg_op, tg_table_name, rid);
   if tg_op = 'DELETE' then return old; else return new; end if;
-end $;
+end $audit$;
 
 -- Profiles: users can read/update their own non-role fields; role changes are admin-only.
 alter table public.profiles enable row level security;
