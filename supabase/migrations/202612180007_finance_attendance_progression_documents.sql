@@ -16,6 +16,10 @@ create table if not exists public.fee_assessments (
   unique(student_id, session_id, fee_code)
 );
 
+-- Composite target for the ownership-preserving payment foreign key.
+create unique index if not exists fee_assessments_id_student_unique
+  on public.fee_assessments(id, student_id);
+
 create table if not exists public.payment_records (
   id uuid primary key default gen_random_uuid(),
   fee_assessment_id uuid not null references public.fee_assessments(id) on delete restrict,
@@ -33,10 +37,6 @@ create table if not exists public.payment_records (
   constraint payment_student_matches_assessment foreign key (fee_assessment_id, student_id)
     references public.fee_assessments(id, student_id) deferrable initially immediate
 );
-
--- Composite target for the ownership-preserving payment foreign key.
-create unique index if not exists fee_assessments_id_student_unique
-  on public.fee_assessments(id, student_id);
 
 create table if not exists public.attendance_sessions (
   id uuid primary key default gen_random_uuid(),
@@ -197,9 +197,9 @@ begin
     else 'open'
   end
   where id = target_id;
-  return coalesce(new, old);
+  if tg_op = 'DELETE' then return old; else return new; end if;
 end
-$$;
+$;
 drop trigger if exists refresh_fee_balance on public.payment_records;
 create trigger refresh_fee_balance after insert or update or delete on public.payment_records
 for each row execute function public.refresh_fee_assessment_balance();
@@ -236,7 +236,7 @@ with check (
     select 1 from public.attendance_sessions a
     where a.id = attendance_session_id
       and public.is_assigned_lecturer(a.course_id,a.session_id)
-      and public.is_enrolled_student(a.course_id,a.session_id)
+      and exists (
   )
   and exists (
     select 1 from public.course_enrollments e
