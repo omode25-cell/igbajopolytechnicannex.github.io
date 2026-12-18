@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Backend activation status | Igbajo Polytechnic</title><link rel="stylesheet" href="assets/css/global.css">
+<style>
+body{background:#f4f7fb;color:#17283a;font-family:system-ui,sans-serif;margin:0}.wrap{max-width:900px;margin:48px auto;padding:0 20px}.panel{background:white;border:1px solid #dce4ed;border-radius:18px;padding:28px;margin:18px 0}.status{padding:12px 15px;border-radius:10px;background:#fff4d6;color:#674c10;font-weight:700}.muted{color:#617286}.checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}.check{border:1px solid #dce4ed;border-radius:12px;padding:15px}.check strong{display:block;margin-bottom:4px}a{color:#14527a}
+</style></head><body><main class="wrap">
+<p><a href="index.html">← Back to Igbajo Polytechnic</a></p>
+<h1>Institutional backend activation</h1>
+<p class="muted">This page checks whether the approved backend configuration has been supplied. It does not create or modify institutional records.</p>
+<section class="panel"><div id="overall" class="status" role="status">Checking configuration…</div><div class="checks" id="checks" aria-live="polite"></div></section>
+<section class="panel"><h2>What is still required?</h2><ol>
+<li>An institution-controlled Supabase project and approved project URL/public anon key.</li>
+<li>Review and application of the database migration in <code>supabase/migrations/</code>.</li>
+<li>Institutional approval of roles, privacy notice, retention rules and document access.</li>
+<li>Secure provisioning of the first administrator, SMTP/MFA configuration and backups.</li>
+<li>Verified programme, course, session and student-record imports.</li>
+<li>Authorised external verification channels and tested operational procedures.</li>
+</ol><p class="muted">Never enter a service-role key or database password into a browser page or GitHub repository.</p></section>
+</main>
+<script src="assets/js/backend-config.js"></script><script src="assets/js/backend-ready.js"></script>
+<script>
+(async()=>{const host=document.getElementById('checks'),overall=document.getElementById('overall');
+const labels=[['configured','Project configuration'],['sdkLoaded','Supabase client library'],['database','Database connectivity'],['authenticated','Signed-in session']];
+try{const s=await window.IgbajoBackend.readiness();overall.textContent=s.message;labels.forEach(([k,label])=>{const el=document.createElement('div');el.className='check';const strong=document.createElement('strong');strong.textContent=(s[k]?'✓ ':'○ ')+label;const small=document.createElement('span');small.className='muted';small.textContent=s[k]?'Available':'Waiting for activation';el.append(strong,small);host.append(el);});}
+catch(e){overall.textContent=e.message||'Readiness check unavailable.';}
+})();
+</script></body></html>
