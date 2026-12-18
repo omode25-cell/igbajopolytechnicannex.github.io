@@ -468,9 +468,12 @@
     }).select().single();
   }
 
-  async function updateRegistrationWindow({ windowId, opensAt, closesAt, isOpen }) {
+  async function updateRegistrationWindow({ windowId, sessionId, level, semester, opensAt, closesAt, isOpen }) {
     if (!windowId) throw new Error("Select a registration window.");
     const patch = { is_open: Boolean(isOpen) };
+    if (sessionId) patch.session_id = sessionId;
+    if (level !== undefined) patch.level = (level || "").trim() || null;
+    if (semester !== undefined) patch.semester = (semester || "").trim() || null;
     if (opensAt) patch.opens_at = opensAt;
     if (closesAt) patch.closes_at = closesAt;
     if (patch.opens_at && patch.closes_at && new Date(patch.closes_at) <= new Date(patch.opens_at)) {
