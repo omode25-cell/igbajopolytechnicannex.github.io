@@ -298,6 +298,47 @@
       .eq("id", resultId).select().single();
   }
 
+  async function listCourseAssignments({ courseId, sessionId }) {
+    return requireClient().from("course_assignments")
+      .select("id,title,instructions,due_at,max_score,published,created_at")
+      .eq("course_id", courseId).eq("session_id", sessionId).order("created_at", { ascending: false });
+  }
+
+  async function listApplicationsForReview() {
+    return requireClient().from("applications")
+      .select("id,application_number,entry_type,intake,status,created_at,profiles:applicant_id(full_name,email)")
+      .order("created_at", { ascending: false });
+  }
+
+  async function updateApplicationStatus({ applicationId, status }) {
+    return requireClient().from("applications").update({ status }).eq("id", applicationId).select().single();
+  }
+
+  async function listDocumentsForReview() {
+    return requireClient().from("document_records")
+      .select("id,owner_id,application_id,document_type,storage_path,original_filename,mime_type,file_size_bytes,review_status,created_at")
+      .order("created_at", { ascending: false });
+  }
+
+  async function reviewDocument({ documentId, reviewStatus }) {
+    const { data: { user }, error: userError } = await requireClient().auth.getUser();
+    if (userError) throw userError;
+    if (!user) throw new Error("Sign in first.");
+    return requireClient().from("document_records").update({
+      review_status: reviewStatus, reviewed_by: user.id, reviewed_at: new Date().toISOString()
+    }).eq("id", documentId).select().single();
+  }
+
+  async function updateVerificationStatus({ requestId, status, externalReference, outcomeNote }) {
+    const { data: { user }, error: userError } = await requireClient().auth.getUser();
+    if (userError) throw userError;
+    if (!user) throw new Error("Sign in first.");
+    return requireClient().from("verification_requests").update({
+      status, external_reference: externalReference || null,
+      outcome_note: outcomeNote || null, handled_by: user.id
+    }).eq("id", requestId).select().single();
+  }
+
   async function readiness() {
     const result = { configured: state.configured, sdkLoaded: state.sdkLoaded, authenticated: false, database: false, message: "" };
     if (!state.configured) {
