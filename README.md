@@ -1,24 +1,28 @@
-# Igbajo Polytechnic — Digital Learning Portal
+# Igbajo Polytechnic Digital Campus Gateway
 
-This repository hosts the initial responsive public website foundation for Igbajo Polytechnic.
+Public website source for the Igbajo Polytechnic digital campus project.
 
-## Current status
-- Responsive public landing page at the repository root.
-- Navigation and institutional information sections.
-- Learning-resource, academic-calendar, student-support and portal entry-point previews.
-- GitHub Pages deployment workflow.
+## Live routes
+- `/` — institutional gateway and programme register snapshot
+- `/admissions.html` — applicant route guide and handoff to the existing official admissions portal
+- `/student-services.html` — returning student, resumption and academic lifecycle guide
 
-## Important implementation boundary
-This release is a public website foundation, not yet a functioning LMS. Authentication, student/lecturer roles, course enrolment, grades, payments, attendance, assignment submission, notifications and student records require a verified backend, institutional data and security configuration. The page intentionally does not collect passwords or sensitive student information.
+## Identity and official references
+- Mother website: https://www.igbajopolytechnic.edu.ng/
+- Existing admissions sign-in: https://eportal.igbajopolytechnic.edu.ng/AdmissionApplication/signin
+- New applicant registration: https://eportal.igbajopolytechnic.edu.ng/Admission/register/
+- NBTE institution register: https://digitalnbte.nbte.gov.ng/Public/Institutions/100275
+- NBTE register code: 100275
+- Slogan: “Practical knowledge for sustainable development.”
 
-## Publish
-The GitHub Actions workflow in `.github/workflows/deploy-pages.yml` deploys the repository root to GitHub Pages on pushes to `main`.
+## Programme data
+The homepage includes the NBTE register snapshot checked 17 December 2026 (23 records: 14 active, 9 expired). It labels accreditation type separately from status. In particular, some entries marked Active by NBTE are “Approval to commence”, not full accreditation. Always use the live NBTE register as the source of truth.
 
-In GitHub, open **Settings → Pages** and set **Build and deployment → Source** to **GitHub Actions** if it is not already selected.
+## Important production boundary
+This release provides a working public website, navigation, programme filtering, responsive layout, and links to existing official systems. It does not create or submit admissions applications, accept payments, authenticate students, display grades, register courses, store documents, issue certificates, or connect to NBTE/JAMB APIs. Those features require institutional authorisation, verified APIs/data ownership, secure backend services, role-based access, audit logs, privacy controls, backups, and operational approval. Do not collect passwords or sensitive student information on these static pages.
 
-## Next production phase
-1. Confirm the institution's approved logo, official contact details, programmes and academic policies.
-2. Select and configure a backend (for example, Supabase or a managed PostgreSQL/API service).
-3. Implement secure authentication, role-based access, audit logging, backups and privacy controls.
-4. Build and test student and lecturer workflows with authorised institutional stakeholders.
-5. Run accessibility, security, load and recovery tests before live student use.
+## Design system
+All pages share `assets/css/global.css`. Shared navigation, year display and programme search are in `assets/js/app.js`.
+
+## GitHub Pages
+Repository root is the published site. In GitHub Settings → Pages, choose **GitHub Actions** as the source. Deployment workflow: `.github/workflows/deploy-pages.yml`.
