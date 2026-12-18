@@ -28,7 +28,7 @@ jobs:
           import sys
           required = [
               "index.html", "admissions.html", "student-services.html",
-              "student-portal.html", "staff-workspace.html", "backend-status.html",
+              "student-portal.html", "staff-workspace.html", "lecturer-workspace.html", "registry-workspace.html", "backend-status.html",
               "assets/css/global.css", "assets/js/backend-ready.js",
               "supabase/migrations/202612180001_initial_institutional_schema.sql",
               "supabase/migrations/202612180002_academic_workflows.sql",
@@ -49,7 +49,7 @@ jobs:
                   if tag == "script" and attrs.get("src"):
                       self.links.append(attrs["src"])
           errors = []
-          for page in [Path(p) for p in ["index.html","admissions.html","student-services.html","student-portal.html","staff-workspace.html","backend-status.html"]]:
+          for page in [Path(p) for p in ["index.html","admissions.html","student-services.html","student-portal.html","staff-workspace.html","lecturer-workspace.html","registry-workspace.html","backend-status.html"]]:
               parser = Links()
               parser.feed(page.read_text(encoding="utf-8"))
               for link in parser.links:
