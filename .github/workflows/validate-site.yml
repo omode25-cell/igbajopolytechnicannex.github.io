@@ -101,6 +101,7 @@ jobs:
               "supabase/migrations/202612180008_timetable_conflict_prevention.sql",
               "supabase/migrations/202612180009_student_continuation_requests.sql",
               "supabase/migrations/202612180010_atomic_staff_provisioning.sql",
+              "supabase/migrations/202612180011_secure_applicant_matriculation.sql",
               "tools/validate_imports.py",
               "data-import/templates/programmes.csv",
               "data-import/templates/academic_sessions.csv",
