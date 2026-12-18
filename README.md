@@ -5,7 +5,7 @@ Public website source for the Igbajo Polytechnic digital campus project.
 ## Live routes
 - `/` — institutional gateway and programme register snapshot
 - `/admissions.html` — applicant route guide and handoff to the existing official admissions portal
-- `/student-services.html` — returning student, resumption and academic lifecycle guide\n- `/student-portal.html` — authenticated student self-service (requires approved Supabase configuration)\n- `/staff-workspace.html` — staff sign-in and operational workspace entry point (requires institutional provisioning)\n- `/backend-status.html` — backend readiness diagnostics
+- `/student-services.html` — returning student, resumption and academic lifecycle guide\n- `/student-portal.html` — authenticated student self-service (requires approved Supabase configuration)\n- `/staff-workspace.html` — staff sign-in and operational workspace entry point (requires institutional provisioning)\n- `/lecturer-workspace.html` — assigned course, roster, assignment and result submission workspace\n- `/registry-workspace.html` — admissions, document, result moderation and verification request workspace\n- `/backend-status.html` — backend readiness diagnostics
 
 ## Identity and official references
 - Mother website: https://www.igbajopolytechnic.edu.ng/
