@@ -45,6 +45,12 @@ begin
   from public.profiles
   where id = p_user_id;
 
+  if found and not exists (
+    select 1 from public.profiles where id = p_user_id and is_active = true
+  ) then
+    raise exception 'This account is inactive. Account reactivation requires the separately approved ICT process.';
+  end if;
+
   if found and existing_role not in ('applicant', p_role) then
     raise exception 'This account already has a different institutional role. Use the separately approved role-change process; student and privileged accounts cannot be overwritten here.';
   end if;
