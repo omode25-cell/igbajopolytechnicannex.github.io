@@ -20,8 +20,8 @@ body{background:#f4f7fb;color:#17283a;font-family:system-ui,sans-serif;margin:0}
 <script src="assets/js/backend-config.js"></script><script src="assets/js/backend-ready.js"></script>
 <script>
 (async()=>{const host=document.getElementById('checks'),overall=document.getElementById('overall');
-const labels=[['configured','Project configuration'],['sdkLoaded','Supabase client library'],['database','Database connectivity'],['authenticated','Signed-in session']];
-try{const s=await window.IgbajoBackend.readiness();overall.textContent=s.message;labels.forEach(([k,label])=>{const el=document.createElement('div');el.className='check';const strong=document.createElement('strong');strong.textContent=(s[k]?'✓ ':'○ ')+label;const small=document.createElement('span');small.className='muted';small.textContent=s[k]?'Available':'Waiting for activation';el.append(strong,small);host.append(el);});}
+const labels=[['configured','Project configuration'],['sdkLoaded','Supabase client library'],['connection','Database connectivity'],['schemaReady','All institutional tables'],['authenticated','Signed-in session']];
+try{const s=await window.IgbajoBackend.readiness();overall.textContent=s.message;labels.forEach(([k,label])=>{const el=document.createElement('div');el.className='check';const strong=document.createElement('strong');strong.textContent=(s[k]?'✓ ':'○ ')+label;const small=document.createElement('span');small.className='muted';small.textContent=s[k]?'Available':'Waiting for activation';el.append(strong,small);host.append(el);});if(s.missingTables?.length){const missing=document.createElement('p');missing.className='muted';missing.textContent='Missing or inaccessible tables: '+s.missingTables.join(', ');host.append(missing);}}
 catch(e){overall.textContent=e.message||'Readiness check unavailable.';}
 })();
 </script></body></html>
