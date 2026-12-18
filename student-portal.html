@@ -4,12 +4,10 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Student Portal | Igbajo Polytechnic</title>
 <link rel="stylesheet" href="assets/css/global.css">
-<style>
-.portal-wrap{max-width:1120px;margin:0 auto;padding:36px 20px 72px}.portal-head{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap}.portal-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;margin:24px 0}.portal-card{background:#fff;border:1px solid #dce3ed;border-radius:16px;padding:20px;box-shadow:0 8px 24px #142b4b0b}.portal-card h2,.portal-card h3{margin-top:0}.portal-card label{display:block;font-weight:650;margin:12px 0 6px}.portal-card input,.portal-card select,.portal-card textarea{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:9px;font:inherit}.portal-card button,.portal-btn{border:0;border-radius:9px;padding:11px 16px;background:#12345b;color:#fff;font-weight:700;cursor:pointer;margin:8px 6px 0 0}.portal-card button.secondary{background:#e8edf4;color:#173452}.muted{color:#607086}.notice{padding:12px 14px;border-radius:10px;background:#eef4fb;color:#183653;margin:16px 0}.error{background:#fff0ee;color:#8b241a}.success{background:#eaf8ef;color:#14532d}.item{padding:12px 0;border-top:1px solid #e7edf3}.item:first-child{border-top:0}.hidden{display:none!important}.pill{font-size:12px;border-radius:99px;background:#edf2f7;padding:4px 9px}.actions{display:flex;gap:8px;flex-wrap:wrap}
-</style>
+
 </head>
 <body>
-<header class="site-header"><div class="container"><a class="brand" href="index.html">IGBAJO POLYTECHNIC</a><nav class="site-nav"><a href="index.html">Home</a><a href="admissions.html">Admissions</a><a href="student-services.html">Student services</a></nav></div></header>
+<header class="site-header"><div class="container nav-wrap"><a class="brand" href="index.html"><span class="brand-mark">IP</span><span class="brand-name">IGBAJO POLYTECHNIC<small>DIGITAL CAMPUS</small></span></a><button class="menu-toggle" aria-label="Open navigation" aria-expanded="false">☰</button><nav class="nav-links"><a href="index.html">Home</a><a href="admissions.html">Admissions</a><a href="student-services.html">Student services</a><a href="student-portal.html">Student portal</a></nav><div class="nav-actions"></div></div></header>
 <main class="portal-wrap">
 <div class="portal-head"><div><p class="eyebrow">STUDENT SELF-SERVICE</p><h1>Student Portal</h1><p class="muted">Access academic services using your institutional account.</p></div><button id="signout" class="portal-btn hidden">Sign out</button></div>
 <div id="status" class="notice">Checking backend configuration…</div>
@@ -33,7 +31,7 @@
 (function(){
 const $=id=>document.getElementById(id), status=$('status');
 const show=(el,on)=>el.classList.toggle('hidden',!on);
-const msg=(text,kind='')=>{status.textContent=text;status.className='notice '+kind;};
+const msg=(text,kind='')=>{status.textContent=text;status.className='portal-notice '+kind;};
 const node=(parent,tag,text,cls)=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;parent.appendChild(e);return e;};
 const err=e=>msg(e.message||String(e),'error');
 async function boot(){
@@ -60,7 +58,7 @@ async function loadDashboard(){
  renderEnrolments(enrol.data||[]);renderAssignments(assignments.data||[]);renderResults(results.data||[],enrol.data||[]);renderTimetable(timetable.data||[]);renderRequests(requests.data||[]);
  renderRegistration(windows.data||[]);
 }
-function renderEnrolments(rows){const p=$('enrolments');p.replaceChildren();if(!rows.length){node(p,'p','No registered courses found.');return;}rows.forEach(x=>{const d=node(p,'div','', 'item');node(d,'strong',(x.courses?.code||'')+' — '+(x.courses?.title||'Course'));node(d,'div',(x.academic_sessions?.name||'')+' · '+(x.courses?.credit_units||0)+' units','muted');});}
+function renderEnrolments(rows){const p=$('enrolments');p.replaceChildren();if(!rows.length){node(p,'p','No registered courses found.');return;}rows.forEach(x=>{const d=node(p,'div','', 'portal-item');node(d,'strong',(x.courses?.code||'')+' — '+(x.courses?.title||'Course'));node(d,'div',(x.academic_sessions?.name||'')+' · '+(x.courses?.credit_units||0)+' units','muted');});}
 function renderRegistration(windows){const p=$('registration');p.replaceChildren();if(!windows.length){node(p,'p','No registration window is currently open.');return;}IgbajoBackend.listActiveCourses().then(r=>{if(r.error)throw r.error;windows.forEach(w=>{const box=node(p,'div','', 'item');node(box,'strong','Session registration');node(box,'div','Closes '+new Date(w.closes_at).toLocaleString(),'muted');const select=node(box,'select','');select.setAttribute('aria-label','Select course');node(select,'option','Choose a course').value='';(r.data||[]).forEach(c=>{const o=node(select,'option',c.code+' — '+c.title+' ('+c.credit_units+' units)');o.value=c.id;});const b=node(box,'button','Register selected course');b.addEventListener('click',async()=>{try{if(!select.value)throw new Error('Select a course first.');const x=await IgbajoBackend.registerCourse({courseId:select.value,sessionId:w.session_id});if(x.error)throw x.error;msg('Course registration saved.','success');await loadDashboard();}catch(e){err(e);}});});}).catch(err);}
 function renderAssignments(rows){const p=$('assignments');p.replaceChildren();if(!rows.length){node(p,'p','No published assignments.');return;}rows.forEach(a=>{const d=node(p,'div','', 'item');node(d,'strong',a.title);node(d,'p',a.instructions||'','muted');node(d,'small','Due: '+(a.due_at?new Date(a.due_at).toLocaleString():'Not specified'),'muted');const f=node(d,'form','');const t=node(f,'textarea','');t.required=true;t.placeholder='Write your response';const b=node(f,'button','Submit response');f.addEventListener('submit',async e=>{e.preventDefault();try{const r=await IgbajoBackend.submitAssignment({assignmentId:a.id,responseText:t.value});if(r.error)throw r.error;msg('Assignment response submitted.','success');b.disabled=true;t.disabled=true;}catch(x){err(x);}});});}
 function renderResults(rows,enrolments){const p=$('results');p.replaceChildren();if(!rows.length){node(p,'p','No approved results are available yet.');return;}rows.forEach(r=>{const e=enrolments.find(x=>x.id===r.enrollment_id);node(p,'div',(e?.courses?.code||'Course')+' · '+(r.grade||'Grade pending')+' · '+(r.score??'—')+'%','item');});}
