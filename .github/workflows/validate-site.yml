@@ -106,6 +106,7 @@ jobs:
               "supabase/migrations/202612180011_secure_applicant_matriculation.sql",
               "supabase/migrations/202612180012_registry_document_storage_uploads.sql",
               "supabase/migrations/202612180013_staff_role_overwrite_guard.sql",
+              "supabase/migrations/202612180014_application_submission_workflow.sql",
               "tools/validate_imports.py",
               "tools/test_validate_imports.py",
               "data-import/templates/programmes.csv",
