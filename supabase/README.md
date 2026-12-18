@@ -28,6 +28,10 @@ Apply and test in a new institution-owned staging project first. Have ICT, Regis
 - Student resumption, deferment, reinstatement, withdrawal and clearance requests with Registry-controlled status transitions.
 - Verification requests and audit trails.
 
+## Staff administration
+
+The `functions/provision-staff` Edge Function calls the atomic `provision_staff_role` SQL function. Only an active Super Administrator can assign the allowed staff roles; a first Super Administrator must be bootstrapped out-of-band. The service-role key is held only in Supabase function secrets.
+
 ## Finance boundary
 The Bursary workspace records fee assessments and payment references. It does not initiate transfers, capture card data, call a payment gateway, or independently prove settlement. Bursary staff must reconcile each reference against the institution's bank/provider statement before confirming it. A provider integration requires the institution's merchant account, credentials and approved callback/signature-verification design.
 
