@@ -15,22 +15,23 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Check JavaScript syntax
+      - name: Check shared JavaScript syntax
         run: |
           node --check assets/js/app.js
           node --check assets/js/backend-ready.js
           node --check assets/js/backend-config.js
-      - name: Check required pages and local links
+      - name: Check page scripts, required files and local links
         run: |
           python3 - <<'PY'
           from html.parser import HTMLParser
           from pathlib import Path
-          import sys
+          import subprocess, sys
 
           required = [
               "index.html", "admissions.html", "student-services.html",
-              "student-portal.html", "staff-workspace.html",
-              "lecturer-workspace.html", "registry-workspace.html", "backend-status.html",
+              "student-portal.html", "staff-workspace.html", "lecturer-workspace.html",
+              "registry-workspace.html", "bursary-workspace.html",
+              "academic-records-workspace.html", "backend-status.html",
               "assets/css/global.css", "assets/js/backend-ready.js",
               "supabase/migrations/202612180001_initial_institutional_schema.sql",
               "supabase/migrations/202612180002_academic_workflows.sql",
@@ -38,32 +39,53 @@ jobs:
               "supabase/migrations/202612180004_scope_lecturer_student_records.sql",
               "supabase/migrations/202612180005_staff_scope_and_assessment_controls.sql",
               "supabase/migrations/202612180006_document_and_verification_ownership.sql",
+              "supabase/migrations/202612180007_finance_attendance_progression_documents.sql",
           ]
           missing = [path for path in required if not Path(path).is_file()]
           if missing:
               print("Missing required files:", missing)
               sys.exit(1)
 
-          class Links(HTMLParser):
+          class PageParser(HTMLParser):
               def __init__(self):
                   super().__init__()
                   self.links = []
+                  self.inline_scripts = []
+                  self._script = False
+                  self._script_type = ""
+                  self._script_parts = []
               def handle_starttag(self, tag, attrs):
                   attrs = dict(attrs)
                   if tag in ("a", "link") and attrs.get("href"):
                       self.links.append(attrs["href"])
-                  if tag == "script" and attrs.get("src"):
-                      self.links.append(attrs["src"])
+                  if tag == "script":
+                      src = attrs.get("src")
+                      if src:
+                          self.links.append(src)
+                      else:
+                          self._script = True
+                          self._script_type = attrs.get("type", "text/javascript")
+                          self._script_parts = []
+              def handle_data(self, data):
+                  if self._script:
+                      self._script_parts.append(data)
+              def handle_endtag(self, tag):
+                  if tag == "script" and self._script:
+                      if self._script_type in ("text/javascript", "application/javascript", "module"):
+                          self.inline_scripts.append("".join(self._script_parts))
+                      self._script = False
+                      self._script_parts = []
 
           pages = [
               "index.html", "admissions.html", "student-services.html",
-              "student-portal.html", "staff-workspace.html",
-              "lecturer-workspace.html", "registry-workspace.html", "backend-status.html",
+              "student-portal.html", "staff-workspace.html", "lecturer-workspace.html",
+              "registry-workspace.html", "bursary-workspace.html",
+              "academic-records-workspace.html", "backend-status.html",
           ]
           errors = []
           for page_name in pages:
               page = Path(page_name)
-              parser = Links()
+              parser = PageParser()
               parser.feed(page.read_text(encoding="utf-8"))
               for link in parser.links:
                   if link.startswith(("http://", "https://", "mailto:", "tel:", "#", "data:")):
@@ -71,8 +93,16 @@ jobs:
                   target = (page.parent / link.split("#", 1)[0].split("?", 1)[0]).resolve()
                   if not target.exists():
                       errors.append((page_name, link))
+              for i, script in enumerate(parser.inline_scripts):
+                  if not script.strip():
+                      continue
+                  temp = Path("/tmp") / f"inline-{page.stem}-{i}.js"
+                  temp.write_text(script, encoding="utf-8")
+                  result = subprocess.run(["node", "--check", str(temp)], capture_output=True, text=True)
+                  if result.returncode:
+                      errors.append((page_name, "inline script syntax: " + result.stderr.strip()))
           if errors:
-              print("Broken local links:", errors)
+              print("Validation errors:", errors)
               sys.exit(1)
-          print("Required pages and local links are present.")
+          print("Required routes, local assets, shared JavaScript and inline page scripts passed validation.")
           PY
