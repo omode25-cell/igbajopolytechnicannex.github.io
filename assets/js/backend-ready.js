@@ -448,6 +448,38 @@
     }).eq("id", paymentId).select().single();
   }
 
+  async function listRegistrationWindows() {
+    return requireClient().from("course_registration_windows")
+      .select("id,session_id,programme_id,level,semester,opens_at,closes_at,is_open,created_at,academic_sessions(name),programmes(code,title)")
+      .order("opens_at", { ascending: false });
+  }
+
+  async function createRegistrationWindow({ sessionId, programmeId, level, semester, opensAt, closesAt, isOpen }) {
+    const { data: { user }, error } = await requireClient().auth.getUser();
+    if (error) throw error;
+    if (!user) throw new Error("Sign in first.");
+    if (!sessionId || !opensAt || !closesAt || new Date(closesAt) <= new Date(opensAt)) {
+      throw new Error("Choose a session and a valid opening/closing time range.");
+    }
+    return requireClient().from("course_registration_windows").insert({
+      session_id: sessionId, programme_id: programmeId || null,
+      level: (level || "").trim() || null, semester: (semester || "").trim() || null,
+      opens_at: opensAt, closes_at: closesAt, is_open: Boolean(isOpen), created_by: user.id
+    }).select().single();
+  }
+
+  async function updateRegistrationWindow({ windowId, opensAt, closesAt, isOpen }) {
+    if (!windowId) throw new Error("Select a registration window.");
+    const patch = { is_open: Boolean(isOpen) };
+    if (opensAt) patch.opens_at = opensAt;
+    if (closesAt) patch.closes_at = closesAt;
+    if (patch.opens_at && patch.closes_at && new Date(patch.closes_at) <= new Date(patch.opens_at)) {
+      throw new Error("The closing time must be after the opening time.");
+    }
+    return requireClient().from("course_registration_windows")
+      .update(patch).eq("id", windowId).select().single();
+  }
+
   async function listTimetableEntries(sessionId) {
     return requireClient().from("timetable_entries")
       .select("id,course_id,session_id,starts_at,ends_at,venue,delivery_mode,courses(code,title),academic_sessions(name)")
@@ -684,6 +716,7 @@
     reviewDocument, updateVerificationStatus,
     listAcademicSessions, listFeeAssessments, createFeeAssessment, findStudentByMatricNumber,
     createPaymentReference, listPaymentRecords, updatePaymentRecord,
+    listRegistrationWindows, createRegistrationWindow, updateRegistrationWindow,
     listTimetableEntries, createTimetableEntry, deleteTimetableEntry, createAcademicNotice, listAcademicNotices,
     listCourseAttendanceSessions, createAttendanceSession, listAttendanceRecords,
     saveAttendance, listMyAttendance, createStudentServiceRequest, listStudentServiceRequests, updateStudentServiceRequest,
