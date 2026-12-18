@@ -26,43 +26,52 @@ jobs:
           from html.parser import HTMLParser
           from pathlib import Path
           import sys
+
           required = [
               "index.html", "admissions.html", "student-services.html",
-              "student-portal.html", "staff-workspace.html", "lecturer-workspace.html", "registry-workspace.html", "backend-status.html",
+              "student-portal.html", "staff-workspace.html",
+              "lecturer-workspace.html", "registry-workspace.html", "backend-status.html",
               "assets/css/global.css", "assets/js/backend-ready.js",
               "supabase/migrations/202612180001_initial_institutional_schema.sql",
               "supabase/migrations/202612180002_academic_workflows.sql",
               "supabase/migrations/202612180003_registration_and_result_safeguards.sql",
-              "supabase/migrations/202612180004_scope_lecturer_student_records.sql",\n              "supabase/migrations/202612180005_staff_scope_and_assessment_controls.sql",
+              "supabase/migrations/202612180004_scope_lecturer_student_records.sql",
+              "supabase/migrations/202612180005_staff_scope_and_assessment_controls.sql",
           ]
-          missing = [p for p in required if not Path(p).is_file()]
+          missing = [path for path in required if not Path(path).is_file()]
           if missing:
-              print("Missing required files:", *missing, sep="\
-- ")
+              print("Missing required files:", missing)
               sys.exit(1)
+
           class Links(HTMLParser):
               def __init__(self):
                   super().__init__()
                   self.links = []
               def handle_starttag(self, tag, attrs):
                   attrs = dict(attrs)
-                  if tag in ("a", "link", "script") and attrs.get("href"):
+                  if tag in ("a", "link") and attrs.get("href"):
                       self.links.append(attrs["href"])
                   if tag == "script" and attrs.get("src"):
                       self.links.append(attrs["src"])
+
+          pages = [
+              "index.html", "admissions.html", "student-services.html",
+              "student-portal.html", "staff-workspace.html",
+              "lecturer-workspace.html", "registry-workspace.html", "backend-status.html",
+          ]
           errors = []
-          for page in [Path(p) for p in ["index.html","admissions.html","student-services.html","student-portal.html","staff-workspace.html","lecturer-workspace.html","registry-workspace.html","backend-status.html"]]:
+          for page_name in pages:
+              page = Path(page_name)
               parser = Links()
               parser.feed(page.read_text(encoding="utf-8"))
               for link in parser.links:
-                  if link.startswith(("http://","https://","mailto:","tel:","#","data:")):
+                  if link.startswith(("http://", "https://", "mailto:", "tel:", "#", "data:")):
                       continue
-                  target = (page.parent / link.split("#",1)[0].split("?",1)[0]).resolve()
+                  target = (page.parent / link.split("#", 1)[0].split("?", 1)[0]).resolve()
                   if not target.exists():
-                      errors.append(f"{page}: missing local asset/link {link}")
+                      errors.append((page_name, link))
           if errors:
-              print("\
-".join(errors))
+              print("Broken local links:", errors)
               sys.exit(1)
           print("Required pages and local links are present.")
           PY
