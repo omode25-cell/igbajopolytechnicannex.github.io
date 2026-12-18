@@ -97,6 +97,118 @@
     return record;
   }
 
+  async function getMyStudentRecord() {
+    const client = requireClient();
+    const { data: { user }, error: userError } = await client.auth.getUser();
+    if (userError) throw userError;
+    if (!user) throw new Error("Sign in to access student services.");
+    return client.from("student_records")
+      .select("id,matric_number,entry_session,current_level,academic_status,programme_id,programmes(title,code)")
+      .eq("user_id", user.id).maybeSingle();
+  }
+
+  async function listMyEnrollments() {
+    const student = await getMyStudentRecord();
+    if (student.error) throw student.error;
+    if (!student.data) return { data: [], error: null };
+    return requireClient().from("course_enrollments")
+      .select("id,status,registered_at,courses(code,title,credit_units,semester),academic_sessions(name)")
+      .eq("student_id", student.data.id).order("registered_at", { ascending: false });
+  }
+
+  async function listOpenRegistrationWindows() {
+    return requireClient().from("course_registration_windows")
+      .select("id,session_id,programme_id,level,semester,opens_at,closes_at")
+      .eq("is_open", true).lte("opens_at", new Date().toISOString()).gte("closes_at", new Date().toISOString());
+  }
+
+  async function listActiveCourses() {
+    return requireClient().from("courses")
+      .select("id,code,title,level,semester,credit_units,programme_id")
+      .eq("is_active", true).order("code");
+  }
+
+  async function registerCourse({ courseId, sessionId }) {
+    const student = await getMyStudentRecord();
+    if (student.error) throw student.error;
+    if (!student.data) throw new Error("No student record is linked to this account. Contact the Registry.");
+    return requireClient().from("course_enrollments")
+      .insert({ student_id: student.data.id, course_id: courseId, session_id: sessionId, status: "registered" })
+      .select().single();
+  }
+
+  async function listMyTimetable() {
+    const student = await getMyStudentRecord();
+    if (student.error) throw student.error;
+    if (!student.data) return { data: [], error: null };
+    const enrolments = await requireClient().from("course_enrollments")
+      .select("course_id,session_id").eq("student_id", student.data.id).eq("status", "registered");
+    if (enrolments.error) throw enrolments.error;
+    if (!enrolments.data.length) return { data: [], error: null };
+    const pairs = enrolments.data;
+    const courseIds = [...new Set(pairs.map(x => x.course_id))];
+    const sessionIds = [...new Set(pairs.map(x => x.session_id))];
+    return requireClient().from("timetable_entries")
+      .select("id,starts_at,ends_at,venue,delivery_mode,courses(code,title),academic_sessions(name)")
+      .in("course_id", courseIds).in("session_id", sessionIds).order("starts_at");
+  }
+
+  async function listMyAssignments() {
+    const student = await getMyStudentRecord();
+    if (student.error) throw student.error;
+    if (!student.data) return { data: [], error: null };
+    const enrolments = await requireClient().from("course_enrollments")
+      .select("course_id,session_id").eq("student_id", student.data.id).eq("status", "registered");
+    if (enrolments.error) throw enrolments.error;
+    if (!enrolments.data.length) return { data: [], error: null };
+    const courseIds = [...new Set(enrolments.data.map(x => x.course_id))];
+    return requireClient().from("course_assignments")
+      .select("id,title,instructions,due_at,max_score,courses(code,title)")
+      .in("course_id", courseIds).eq("published", true).order("due_at");
+  }
+
+  async function submitAssignment({ assignmentId, responseText }) {
+    const student = await getMyStudentRecord();
+    if (student.error) throw student.error;
+    if (!student.data) throw new Error("No linked student record was found.");
+    return requireClient().from("assignment_submissions")
+      .insert({ assignment_id: assignmentId, student_id: student.data.id, response_text: responseText })
+      .select().single();
+  }
+
+  async function requestVerification({ requestType, destinationBody }) {
+    const student = await getMyStudentRecord();
+    if (student.error) throw student.error;
+    if (!student.data) throw new Error("Only a linked student account can request academic verification.");
+    const { data: { user }, error: userError } = await requireClient().auth.getUser();
+    if (userError) throw userError;
+    return requireClient().from("verification_requests").insert({
+      student_record_id: student.data.id, request_type: requestType,
+      destination_body: destinationBody || null, requested_by: user.id, status: "received"
+    }).select().single();
+  }
+
+  async function listMyVerificationRequests() {
+    return requireClient().from("verification_requests")
+      .select("id,request_type,destination_body,reference_number,status,external_reference,created_at,updated_at")
+      .order("created_at", { ascending: false });
+  }
+
+  async function listMyResults() {
+    const student = await getMyStudentRecord();
+    if (student.error) throw student.error;
+    if (!student.data) return { data: [], error: null };
+    const enrolments = await requireClient().from("course_enrollments")
+      .select("id,courses(code,title),academic_sessions(name)")
+      .eq("student_id", student.data.id);
+    if (enrolments.error) throw enrolments.error;
+    const ids = enrolments.data.map(x => x.id);
+    if (!ids.length) return { data: [], error: null };
+    return requireClient().from("results")
+      .select("id,enrollment_id,score,grade,remarks,approved_at,workflow_status")
+      .in("enrollment_id", ids).eq("workflow_status", "approved");
+  }
+
   async function readiness() {
     const result = { configured: state.configured, sdkLoaded: state.sdkLoaded, authenticated: false, database: false, message: "" };
     if (!state.configured) {
@@ -119,6 +231,9 @@
 
   window.IgbajoBackend = Object.freeze({
     init, readiness, signUp, signIn, signOut, getSession,
-    createApplicationDraft, listMyApplications, uploadMyDocument
+    createApplicationDraft, listMyApplications, uploadMyDocument,
+    getMyStudentRecord, listMyEnrollments, listOpenRegistrationWindows, listActiveCourses,
+    registerCourse, listMyTimetable, listMyAssignments, submitAssignment,
+    requestVerification, listMyVerificationRequests, listMyResults
   });
 })();
