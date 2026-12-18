@@ -31,6 +31,34 @@ document.addEventListener('DOMContentLoaded',()=>{
     });
   }
 
+  document.querySelectorAll('input[type="password"]').forEach(input=>{
+    if(input.dataset.visibilityControl==='ready')return;
+    input.dataset.visibilityControl='ready';
+    const wrap=document.createElement('div');
+    wrap.className='password-field';
+    input.parentNode.insertBefore(wrap,input);
+    wrap.appendChild(input);
+    const button=document.createElement('button');
+    button.type='button';
+    button.className='password-toggle';
+    button.textContent='Show';
+    button.setAttribute('aria-label','Show password');
+    button.setAttribute('aria-pressed','false');
+    button.addEventListener('click',()=>{
+      const reveal=input.type==='password';
+      input.type=reveal?'text':'password';
+      button.textContent=reveal?'Hide':'Show';
+      button.setAttribute('aria-label',reveal?'Hide password':'Show password');
+      button.setAttribute('aria-pressed',String(reveal));
+    });
+    wrap.appendChild(button);
+  });
+
+  document.querySelectorAll('#status,#state,[role="status"]').forEach(el=>{
+    if(!el.hasAttribute('aria-live'))el.setAttribute('aria-live','polite');
+    if(!el.hasAttribute('role'))el.setAttribute('role','status');
+  });
+
   document.querySelectorAll('[data-year]').forEach(el=>el.textContent=String(new Date().getFullYear()));
 
   const search=document.getElementById('programmeSearch');
