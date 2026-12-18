@@ -306,8 +306,17 @@
 
   async function listApplicationsForReview() {
     return requireClient().from("applications")
-      .select("id,application_number,entry_type,intake,status,created_at,applicant:profiles!applications_applicant_id_fkey(full_name,email)")
+      .select("id,applicant_id,application_number,entry_type,intake,status,created_at,applicant:profiles!applications_applicant_id_fkey(full_name,email)")
       .order("created_at", { ascending: false });
+  }
+
+  async function matriculateApplicant({ applicantId, applicationId, matricNumber, entrySession, currentLevel }) {
+    return requireClient().functions.invoke("matriculate-applicant", {
+      body: {
+        applicant_id: applicantId, application_id: applicationId,
+        matric_number: matricNumber, entry_session: entrySession, current_level: currentLevel
+      }
+    });
   }
 
   async function updateApplicationStatus({ applicationId, status }) {
@@ -627,7 +636,7 @@
     listMyAssignedCourses, listCourseRoster, createCourseAssignment, listCourseAssignments,
     listCourseSubmissions, gradeAssignmentSubmission, submitCourseResult,
     listResultsForModeration, approveResult, returnResult,
-    listApplicationsForReview, updateApplicationStatus, listDocumentsForReview,
+    listApplicationsForReview, updateApplicationStatus, matriculateApplicant, listDocumentsForReview,
     reviewDocument, updateVerificationStatus,
     listAcademicSessions, listFeeAssessments, createFeeAssessment, findStudentByMatricNumber,
     createPaymentReference, listPaymentRecords, updatePaymentRecord,
