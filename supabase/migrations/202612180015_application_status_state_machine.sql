@@ -28,7 +28,7 @@ begin
       end if;
     elsif actor_role in ('admissions_officer','registrar','super_admin') then
       if not (
-        (old.status = 'submitted' and new.status in ('under_review','awaiting_documents','offered','rejected','withdrawn'))
+        (old.status = 'submitted' and new.status in ('under_review','awaiting_documents','rejected','withdrawn'))
         or (old.status = 'under_review' and new.status in ('awaiting_documents','offered','rejected','withdrawn'))
         or (old.status = 'awaiting_documents' and new.status in ('under_review','rejected','withdrawn'))
         or (old.status = 'offered' and new.status = 'withdrawn')
