@@ -23,7 +23,7 @@ begin
   end if;
 
   if new.is_active is distinct from old.is_active
-     and actor_role not in ('ict_admin','super_admin') then
+     and coalesce(actor_role::text,'') not in ('ict_admin','super_admin') then
     raise exception 'Account activation changes require authorised ICT administration';
   end if;
   return new;
@@ -57,7 +57,7 @@ begin
 
   select role into actor_role from public.profiles
   where id = p_actor_id and is_active = true;
-  if actor_role not in ('registrar','super_admin') then
+  if coalesce(actor_role::text,'') not in ('registrar','super_admin') then
     raise exception 'Only an active Registrar or Super Administrator can matriculate applicants';
   end if;
 
