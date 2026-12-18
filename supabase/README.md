@@ -26,3 +26,7 @@ Apply and test in a staging project first. Have the ICT, Registry and data-prote
 - Import no real personal data until lawful purpose, privacy notice, retention, data ownership and access controls are approved.
 - Payment gateway, historical data import, transcript/certificate production and external NBTE/JAMB verification integrations require separate authorised implementation.
 - The web adapter is a browser client. Row Level Security is the enforcement boundary; hiding a screen or button is never a security control.
+
+## Security test matrix
+
+Run the staging-only role and negative-access checks in [SECURITY_TEST_MATRIX.md](SECURITY_TEST_MATRIX.md) before importing any real applicant or student data.
