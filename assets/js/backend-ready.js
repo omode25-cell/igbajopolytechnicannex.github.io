@@ -227,6 +227,77 @@
     return client.storage.from(bucket).createSignedUrl(storagePath, 60);
   }
 
+  async function getMyProfile() {
+    const client = requireClient();
+    const { data: { user }, error: userError } = await client.auth.getUser();
+    if (userError) throw userError;
+    if (!user) throw new Error("Sign in first.");
+    return client.from("profiles").select("id,email,full_name,role,is_active").eq("id", user.id).single();
+  }
+
+  async function listMyAssignedCourses() {
+    return requireClient().from("lecturer_course_assignments")
+      .select("id,course_id,session_id,courses(id,code,title,level,semester,credit_units),academic_sessions(name)")
+      .order("created_at", { ascending: false });
+  }
+
+  async function listCourseRoster({ courseId, sessionId }) {
+    return requireClient().from("course_enrollments")
+      .select("id,status,student_id,student_records(id,matric_number,current_level,academic_status,profiles(full_name,email))")
+      .eq("course_id", courseId).eq("session_id", sessionId).eq("status", "registered");
+  }
+
+  async function createCourseAssignment({ courseId, sessionId, title, instructions, dueAt, maxScore }) {
+    const { data: { user }, error: userError } = await requireClient().auth.getUser();
+    if (userError) throw userError;
+    if (!user) throw new Error("Sign in first.");
+    return requireClient().from("course_assignments").insert({
+      course_id: courseId, session_id: sessionId, title, instructions: instructions || "",
+      due_at: dueAt || null, max_score: maxScore || 100, created_by: user.id, published: true
+    }).select().single();
+  }
+
+  async function listCourseSubmissions(assignmentId) {
+    return requireClient().from("assignment_submissions")
+      .select("id,student_id,response_text,submitted_at,score,feedback,student_records(matric_number,current_level)")
+      .eq("assignment_id", assignmentId).order("submitted_at");
+  }
+
+  async function gradeAssignmentSubmission({ submissionId, score, feedback }) {
+    const { data: { user }, error: userError } = await requireClient().auth.getUser();
+    if (userError) throw userError;
+    if (!user) throw new Error("Sign in first.");
+    return requireClient().from("assignment_submissions").update({
+      score, feedback: feedback || "", graded_by: user.id, graded_at: new Date().toISOString()
+    }).eq("id", submissionId).select().single();
+  }
+
+  async function submitCourseResult({ enrollmentId, score, grade, remarks }) {
+    const client = requireClient();
+    const existing = await client.from("results").select("id,workflow_status").eq("enrollment_id", enrollmentId).maybeSingle();
+    if (existing.error) throw existing.error;
+    if (existing.data?.workflow_status === "approved") throw new Error("This result is already approved and locked.");
+    const payload = { enrollment_id: enrollmentId, score, grade, remarks: remarks || "", workflow_status: "submitted" };
+    if (existing.data) return client.from("results").update(payload).eq("id", existing.data.id).select().single();
+    return client.from("results").insert(payload).select().single();
+  }
+
+  async function listResultsForModeration() {
+    return requireClient().from("results")
+      .select("id,enrollment_id,score,grade,remarks,workflow_status,submitted_by,created_at,course_enrollments(id,student_records(matric_number),courses(code,title),academic_sessions(name))")
+      .in("workflow_status", ["submitted","returned"]).order("created_at");
+  }
+
+  async function approveResult(resultId) {
+    return requireClient().from("results").update({ workflow_status: "approved", returned_note: null })
+      .eq("id", resultId).select().single();
+  }
+
+  async function returnResult(resultId, note) {
+    return requireClient().from("results").update({ workflow_status: "returned", returned_note: note })
+      .eq("id", resultId).select().single();
+  }
+
   async function readiness() {
     const result = { configured: state.configured, sdkLoaded: state.sdkLoaded, authenticated: false, database: false, message: "" };
     if (!state.configured) {
