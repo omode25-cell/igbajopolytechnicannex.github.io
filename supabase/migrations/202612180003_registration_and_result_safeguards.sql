@@ -46,12 +46,12 @@ begin
   end if;
 
   if tg_op = 'UPDATE' and old.workflow_status = 'approved'
-     and actor_role not in ('registrar','super_admin') then
+     and coalesce(actor_role::text,'') not in ('registrar','super_admin') then
     raise exception 'Approved results are locked; only Registry can amend them';
   end if;
 
   if new.workflow_status = 'approved' then
-    if actor_role not in ('registrar','super_admin') then
+    if coalesce(actor_role::text,'') not in ('registrar','super_admin') then
       raise exception 'Only authorised Registry staff can approve results';
     end if;
     new.approved_by := auth.uid();
