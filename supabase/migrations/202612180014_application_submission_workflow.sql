@@ -67,11 +67,11 @@ begin
   if target.programme_id is null or coalesce(trim(target.intake),'') = '' then
     raise exception 'Select a programme and enter the intended intake before submission';
   end if;
-  if not exists (
+  if target.status = 'draft' and not exists (
     select 1 from public.programmes
     where id = target.programme_id and is_accepting_applications = true
   ) then
-    raise exception 'The selected programme is not currently accepting applications';
+    raise exception 'The selected programme is not currently accepting new applications';
   end if;
   if not exists (
     select 1 from public.applicant_details d
