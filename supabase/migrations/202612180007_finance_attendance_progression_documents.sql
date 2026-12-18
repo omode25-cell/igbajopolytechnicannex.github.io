@@ -131,11 +131,15 @@ returns trigger language plpgsql security definer
 set search_path = public
 as $$
 declare assessment_amount numeric(12,2);
+declare assessment_currency char(3);
 declare paid_so_far numeric(12,2);
 begin
-  select amount into assessment_amount from public.fee_assessments
+  select amount, currency into assessment_amount, assessment_currency from public.fee_assessments
   where id = new.fee_assessment_id and student_id = new.student_id;
   if assessment_amount is null then raise exception 'Fee assessment does not belong to this student'; end if;
+  if new.currency <> assessment_currency then raise exception 'Payment currency must match the assessed fee currency'; end if;
+  if new.amount > assessment_amount then raise exception 'Payment amount cannot exceed the assessed fee'; end if;
+  if coalesce(trim(new.payment_reference),'') = '' then raise exception 'A payment reference is required'; end if;
   if tg_op = 'UPDATE' then
     if new.student_id is distinct from old.student_id or new.fee_assessment_id is distinct from old.fee_assessment_id
        or new.amount is distinct from old.amount or new.currency is distinct from old.currency
