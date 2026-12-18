@@ -11,6 +11,7 @@
 8. `migrations/202612180008_timetable_conflict_prevention.sql`
 9. `migrations/202612180009_student_continuation_requests.sql`
 10. `migrations/202612180010_atomic_staff_provisioning.sql`
+11. `migrations/202612180011_secure_applicant_matriculation.sql`
 
 Apply and test in a new institution-owned staging project first. Have ICT, Registry, Bursary and the data-protection lead review all policies before production.
 
@@ -26,11 +27,12 @@ Apply and test in a new institution-owned staging project first. Have ICT, Regis
 - Private document storage and a two-officer transcript/certificate issuance workflow.
 - Timetable conflict prevention for course, room and assigned lecturer overlaps; Registry-managed academic notices.
 - Student resumption, deferment, reinstatement, withdrawal and clearance requests with Registry-controlled status transitions.
+- Atomic conversion of an offered, email-verified applicant into a student record by authorised Registry staff.
 - Verification requests and audit trails.
 
 ## Staff administration
 
-The `functions/provision-staff` Edge Function calls the atomic `provision_staff_role` SQL function. Only an active Super Administrator can assign the allowed staff roles; a first Super Administrator must be bootstrapped out-of-band. The service-role key is held only in Supabase function secrets.
+The `functions/provision-staff` Edge Function calls the atomic `provision_staff_role` SQL function. The `functions/matriculate-applicant` Edge Function converts offered applicants into student records using `matriculate_applicant`. Only an active Super Administrator can assign the allowed staff roles; a first Super Administrator must be bootstrapped out-of-band. The service-role key is held only in Supabase function secrets.
 
 ## Finance boundary
 The Bursary workspace records fee assessments and payment references. It does not initiate transfers, capture card data, call a payment gateway, or independently prove settlement. Bursary staff must reconcile each reference against the institution's bank/provider statement before confirming it. A provider integration requires the institution's merchant account, credentials and approved callback/signature-verification design.
