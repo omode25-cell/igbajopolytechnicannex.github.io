@@ -1,21 +1,21 @@
 # Backend activation runbook
 
-The application now has applicant and student self-service, lecturer and Registry workspaces, a Bursary workspace, an academic-records workspace, a Supabase adapter and seven ordered database migrations. It remains safe to browse while the institution's database is not configured.
+The application now has applicant and student self-service, lecturer and Registry workspaces, a Bursary workspace, an academic-records workspace, a Supabase adapter and eight ordered database migrations. It remains safe to browse while the institution's database is not configured.
 
 ## Components
 - Migrations 001–006: identity, admissions, student records, academic workflows, scoped access, private documents and verification ownership.
-- `supabase/migrations/202612180007_finance_attendance_progression_documents.sql`: fee assessments, pending payment references, Bursary verification, attendance, progression history and two-officer academic document issuance.
+- `supabase/migrations/202612180007_finance_attendance_progression_documents.sql`: fee assessments, pending payment references, Bursary verification, attendance, progression history and two-officer academic document issuance.\n- `supabase/migrations/202612180008_timetable_conflict_prevention.sql`: prevent overlapping course, room and assigned lecturer bookings.
 - `assets/js/backend-ready.js`: authentication, applicant/student services, lecturer operations, Registry review, finance, attendance, progression and document-issuance operations.
 - `student-portal.html`: applicant drafts, private document uploads, registration, assignments, approved results, timetable, attendance, verification requests and issued academic documents.
 - `lecturer-workspace.html`: assigned courses, rosters, assignment publication, marking, result submission and attendance capture.
 - `registry-workspace.html`: application/document review, result moderation and internal verification request tracking.
 - `bursary-workspace.html`: fee assessment, student payment-reference submission and Bursary reconciliation.
-- `academic-records-workspace.html`: Registry progression decisions and two-officer transcript/certificate issuance.
+- `academic-records-workspace.html`: Registry progression decisions and two-officer transcript/certificate issuance.\n- `academic-operations.html`: Registry timetable scheduling and audience-targeted notices.
 - `backend-status.html`: backend readiness diagnostics.
 
 ## Activation sequence
 1. Create an institution-owned Supabase project. Confirm data location, privacy, retention and processor agreements with the Polytechnic.
-2. Have ICT, Registry, Bursary and the data-protection lead review all seven SQL migrations in order. Apply them to a staging project first.
+2. Have ICT, Registry, Bursary and the data-protection lead review all eight SQL migrations in order. Apply them to a staging project first.
 3. Configure Auth email confirmation, institutional SMTP, MFA for privileged accounts, backups, monitoring and incident alerts.
 4. Provision a first super-administrator through a trusted server-side process. Never expose the service-role key in the browser, GitHub, or this repository.
 5. Populate verified programmes, academic sessions, courses, registration windows, lecturer assignments and student records. Import fee schedules only after Finance approval.
