@@ -30,7 +30,7 @@ Create synthetic student records for Student A and Student B, two programmes, tw
 
 1. Applicant A cannot read, edit or upload against Applicant B's application or student record. An applicant cannot submit another applicant's draft or submit without complete personal details, the active programme and every configured required document.
 2. Student A cannot read Student B's profile, record, documents, enrolments, results or verification requests.
-3. Student A cannot register a course outside an open registration window, for a different programme/level, or when their academic status is not active.
+3. Student A cannot register a course outside an open registration window, for a different programme/level, or when their academic status is not active. Only Registrar/Super Administrator can create, edit or close registration windows.
 4. Lecturer A cannot read Lecturer B's assigned courses, class roster, submissions or results.
 5. Lecturer A cannot change a result to the approved state; only Registrar or Super Admin may approve.
 6. A lecturer cannot modify a result after it has been approved.
