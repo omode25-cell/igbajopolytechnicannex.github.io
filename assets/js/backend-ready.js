@@ -567,7 +567,8 @@
     reviewDocument, updateVerificationStatus,
     listAcademicSessions, listFeeAssessments, createFeeAssessment, findStudentByMatricNumber,
     createPaymentReference, listPaymentRecords, updatePaymentRecord,
-    listTimetableEntries, createTimetableEntry, deleteTimetableEntry, createAcademicNotice, listAcademicNotices,\n    listCourseAttendanceSessions, createAttendanceSession, listAttendanceRecords,
+    listTimetableEntries, createTimetableEntry, deleteTimetableEntry, createAcademicNotice, listAcademicNotices,
+    listCourseAttendanceSessions, createAttendanceSession, listAttendanceRecords,
     saveAttendance, listMyAttendance, recordAcademicProgression, listAcademicProgression,
     uploadAcademicIssueFile, listAcademicDocumentIssues, updateAcademicDocumentIssue
   });
