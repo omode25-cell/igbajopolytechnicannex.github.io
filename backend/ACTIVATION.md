@@ -15,6 +15,7 @@ The application now has applicant and student self-service, lecturer and Registr
 - `bursary-workspace.html`: fee assessment, student payment-reference submission and Bursary reconciliation.
 - `academic-records-workspace.html`: Registry progression decisions and two-officer transcript/certificate issuance.
 - `academic-operations.html`: Registry timetable scheduling and audience-targeted notices.
+- `ict-admin.html`: account directory, audit log review and Super Administrator staff provisioning.
 - `backend-status.html`: backend readiness diagnostics.
 - `supabase/functions/provision-staff/`: server-side staff provisioning function; service-role secrets stay in Supabase.
 
@@ -22,7 +23,7 @@ The application now has applicant and student self-service, lecturer and Registr
 1. Create an institution-owned Supabase project. Confirm data location, privacy, retention and processor agreements with the Polytechnic.
 2. Have ICT, Registry, Bursary and the data-protection lead review all eight SQL migrations in order. Apply them to a staging project first.
 3. Configure Auth email confirmation, institutional SMTP, MFA for privileged accounts, backups, monitoring and incident alerts.
-4. Provision the first Super Administrator through a controlled, audited out-of-band process. Then deploy `supabase/functions/provision-staff` and set its secrets in Supabase. Never expose the service-role key in the browser, GitHub, or this repository.
+4. Provision the first Super Administrator through a controlled, audited out-of-band process. Then deploy `supabase/functions/provision-staff` and set its secrets in Supabase. Deploy `supabase/functions/provision-staff` and use `provision_staff_role` for subsequent staff role changes. Never expose the service-role key in the browser, GitHub, or this repository.
 5. Populate verified programmes, academic sessions, courses, registration windows, lecturer assignments and student records. Import fee schedules only after Finance approval.
 6. Configure `assets/js/backend-config.js` with only the approved Supabase project URL and public anon/publishable key. The anon key is intended for browser use only because RLS enforces access.
 7. Test with separate applicant, student, lecturer, admissions, registrar, bursary and ICT accounts. Test cross-student access, lecturer course boundaries, Registry result/document controls, and payment reconciliation using synthetic records.
