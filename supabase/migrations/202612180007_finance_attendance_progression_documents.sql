@@ -233,19 +233,14 @@ on public.attendance_records for insert to authenticated
 with check (
   recorded_by = auth.uid()
   and exists (
-    select 1 from public.attendance_sessions a
+    select 1
+    from public.attendance_sessions a
+    join public.course_enrollments e
+      on e.course_id = a.course_id and e.session_id = a.session_id
     where a.id = attendance_session_id
-      and public.is_assigned_lecturer(a.course_id,a.session_id)
-      and exists (
-  )
-  and exists (
-    select 1 from public.course_enrollments e
-    where e.student_id = attendance_records.student_id
+      and e.student_id = attendance_records.student_id
       and e.status = 'registered'
-      and exists (
-        select 1 from public.attendance_sessions a
-        where a.id = attendance_session_id and a.course_id=e.course_id and a.session_id=e.session_id
-      )
+      and public.is_assigned_lecturer(a.course_id,a.session_id)
   )
 );
 create policy "assigned lecturers update attendance records"
