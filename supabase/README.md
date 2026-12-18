@@ -13,6 +13,7 @@
 10. `migrations/202612180010_atomic_staff_provisioning.sql`
 11. `migrations/202612180011_secure_applicant_matriculation.sql`
 12. `migrations/202612180012_registry_document_storage_uploads.sql`
+13. `migrations/202612180013_staff_role_overwrite_guard.sql`
 
 Apply and test in a new institution-owned staging project first. Have ICT, Registry, Bursary and the data-protection lead review all policies before production.
 
@@ -30,6 +31,7 @@ Apply and test in a new institution-owned staging project first. Have ICT, Regis
 - Student resumption, deferment, reinstatement, withdrawal and clearance requests with Registry-controlled status transitions.
 - Atomic conversion of an offered, email-verified applicant into a student record by authorised Registry staff.
 - Registry/Super Administrator upload of controlled academic-document drafts into a student's private storage folder; the bucket remains private.
+- Staff provisioning cannot overwrite existing student or differently privileged staff accounts.
 - Verification requests and audit trails.
 
 ## Staff administration
