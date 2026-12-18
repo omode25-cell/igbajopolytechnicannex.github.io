@@ -339,6 +339,11 @@
     }).eq("id", requestId).select().single();
   }
 
+  async function listAcademicSessions() {
+    return requireClient().from("academic_sessions")
+      .select("id,name,starts_on,ends_on,is_current").order("starts_on", { ascending: false });
+  }
+
   async function listFeeAssessments() {
     const profile = await getMyProfile();
     if (profile.error) throw profile.error;
@@ -523,7 +528,7 @@
     listResultsForModeration, approveResult, returnResult,
     listApplicationsForReview, updateApplicationStatus, listDocumentsForReview,
     reviewDocument, updateVerificationStatus,
-    listFeeAssessments, createFeeAssessment, findStudentByMatricNumber,
+    listAcademicSessions, listFeeAssessments, createFeeAssessment, findStudentByMatricNumber,
     createPaymentReference, listPaymentRecords, updatePaymentRecord,
     listCourseAttendanceSessions, createAttendanceSession, listAttendanceRecords,
     saveAttendance, listMyAttendance, recordAcademicProgression, listAcademicProgression,
