@@ -558,6 +558,24 @@
     }).eq("id", issueId).select().single();
   }
 
+  async function listInstitutionalUsers() {
+    return requireClient().from("profiles")
+      .select("id,email,full_name,role,is_active,created_at")
+      .order("created_at", { ascending: false }).limit(200);
+  }
+
+  async function listAuditLogs() {
+    return requireClient().from("audit_logs")
+      .select("id,actor_id,action,table_name,record_id,occurred_at,metadata")
+      .order("occurred_at", { ascending: false }).limit(100);
+  }
+
+  async function provisionStaffRole({ userId, role }) {
+    return requireClient().functions.invoke("provision-staff", {
+      body: { user_id: userId, role }
+    });
+  }
+
   async function readiness() {
     const result = { configured: state.configured, sdkLoaded: state.sdkLoaded, authenticated: false, database: false, message: "" };
     if (!state.configured) {
@@ -596,6 +614,6 @@
     listCourseAttendanceSessions, createAttendanceSession, listAttendanceRecords,
     saveAttendance, listMyAttendance, createStudentServiceRequest, listStudentServiceRequests, updateStudentServiceRequest,
     recordAcademicProgression, listAcademicProgression,
-    uploadAcademicIssueFile, listAcademicDocumentIssues, updateAcademicDocumentIssue
+    uploadAcademicIssueFile, listAcademicDocumentIssues, updateAcademicDocumentIssue,\n    listInstitutionalUsers, listAuditLogs, provisionStaffRole
   });
 })();
