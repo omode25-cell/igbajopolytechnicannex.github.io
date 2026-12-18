@@ -22,7 +22,7 @@ begin
     raise exception 'A distinct authenticated administrator and target user are required';
   end if;
 
-  if p_role not in ('lecturer','admissions_officer','registrar','bursar','ict_admin') then
+  if p_role is null or p_role not in ('lecturer','admissions_officer','registrar','bursar','ict_admin') then
     raise exception 'Role is not allowed through this provisioning function';
   end if;
 
