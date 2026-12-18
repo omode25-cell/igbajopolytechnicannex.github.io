@@ -85,7 +85,7 @@ jobs:
               "index.html", "admissions.html", "student-services.html",
               "student-portal.html", "staff-workspace.html", "lecturer-workspace.html",
               "registry-workspace.html", "bursary-workspace.html",
-              "academic-records-workspace.html", "backend-status.html",
+              "academic-records-workspace.html", "academic-operations.html", "backend-status.html",
               "assets/css/global.css", "assets/js/backend-ready.js",
               "supabase/migrations/202612180001_initial_institutional_schema.sql",
               "supabase/migrations/202612180002_academic_workflows.sql",
@@ -93,7 +93,7 @@ jobs:
               "supabase/migrations/202612180004_scope_lecturer_student_records.sql",
               "supabase/migrations/202612180005_staff_scope_and_assessment_controls.sql",
               "supabase/migrations/202612180006_document_and_verification_ownership.sql",
-              "supabase/migrations/202612180007_finance_attendance_progression_documents.sql",
+              "supabase/migrations/202612180007_finance_attendance_progression_documents.sql",\n              "supabase/migrations/202612180008_timetable_conflict_prevention.sql",
           ]
           missing = [path for path in required if not Path(path).is_file()]
           if missing:
