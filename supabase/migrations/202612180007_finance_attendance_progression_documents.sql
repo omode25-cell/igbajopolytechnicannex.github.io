@@ -163,7 +163,7 @@ begin
     new.verified_by := null;
     new.verified_at := null;
   elsif new.status = 'rejected' then
-    if public.current_app_role() not in ('bursar','registrar','super_admin') then
+    if coalesce(public.current_app_role()::text,'') not in ('bursar','registrar','super_admin') then
       raise exception 'Only authorised staff can reject a payment';
     end if;
     new.verified_by := auth.uid();
