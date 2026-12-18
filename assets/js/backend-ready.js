@@ -594,7 +594,8 @@
     createPaymentReference, listPaymentRecords, updatePaymentRecord,
     listTimetableEntries, createTimetableEntry, deleteTimetableEntry, createAcademicNotice, listAcademicNotices,
     listCourseAttendanceSessions, createAttendanceSession, listAttendanceRecords,
-    saveAttendance, listMyAttendance, createStudentServiceRequest, listStudentServiceRequests, updateStudentServiceRequest,\n    recordAcademicProgression, listAcademicProgression,
+    saveAttendance, listMyAttendance, createStudentServiceRequest, listStudentServiceRequests, updateStudentServiceRequest,
+    recordAcademicProgression, listAcademicProgression,
     uploadAcademicIssueFile, listAcademicDocumentIssues, updateAcademicDocumentIssue
   });
 })();
