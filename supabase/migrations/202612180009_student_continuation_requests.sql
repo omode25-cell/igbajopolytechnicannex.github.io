@@ -56,7 +56,7 @@ as $$
 declare student_status text;
 begin
   if tg_op = 'INSERT' then
-    if new.status <> 'submitted' or new.requested_by <> auth.uid() then
+    if auth.uid() is null or new.status <> 'submitted' or new.requested_by <> auth.uid() then
       raise exception 'Student service requests must be submitted by the authenticated student';
     end if;
     return new;
@@ -68,14 +68,14 @@ begin
     raise exception 'Request ownership and type cannot be changed';
   end if;
 
-  if public.current_app_role() in ('student','applicant') then
+  if coalesce(public.current_app_role()::text,'') in ('student','applicant') then
     if new.status <> 'cancelled' or old.status not in ('submitted','awaiting_documents') then
       raise exception 'Students may only cancel requests that have not entered Registry review';
     end if;
     return new;
   end if;
 
-  if public.current_app_role() not in ('registrar','super_admin') then
+  if coalesce(public.current_app_role()::text,'') not in ('registrar','super_admin') then
     raise exception 'Only Registry can process student service requests';
   end if;
 
