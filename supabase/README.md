@@ -9,6 +9,7 @@
 6. `migrations/202612180006_document_and_verification_ownership.sql`
 7. `migrations/202612180007_finance_attendance_progression_documents.sql`
 8. `migrations/202612180008_timetable_conflict_prevention.sql`
+9. `migrations/202612180009_student_continuation_requests.sql`
 
 Apply and test in a new institution-owned staging project first. Have ICT, Registry, Bursary and the data-protection lead review all policies before production.
 
@@ -23,6 +24,7 @@ Apply and test in a new institution-owned staging project first. Have ICT, Regis
 - Academic progression history that updates student level/status through a Registry-controlled decision.
 - Private document storage and a two-officer transcript/certificate issuance workflow.
 - Timetable conflict prevention for course, room and assigned lecturer overlaps; Registry-managed academic notices.
+- Student resumption, deferment, reinstatement, withdrawal and clearance requests with Registry-controlled status transitions.
 - Verification requests and audit trails.
 
 ## Finance boundary
