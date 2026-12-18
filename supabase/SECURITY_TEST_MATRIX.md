@@ -55,6 +55,7 @@ Create synthetic student records for Student A and Student B, two programmes, tw
 21. A certificate cannot be issued unless Registry has recorded the student as graduated.
 22. An academic document cannot be issued unless it has first been approved by a different authorised officer.
 23. Registry document PDFs remain in the private bucket; unauthorised users cannot access signed URLs or another student's folder.
+24. Registry can upload a draft PDF only into the private folder of an existing student record; a student cannot upload into another student's folder; anonymous users cannot upload or read any object.
 
 27. Student A can submit a resumption request only for Student A; Student A cannot alter its review status.
 28. Only Registry can approve resumption/deferment/reinstatement/withdrawal requests, and approval changes academic status only when the current status is eligible.
