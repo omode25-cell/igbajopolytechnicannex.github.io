@@ -151,6 +151,18 @@ jobs:
               "registry-workspace.html", "bursary-workspace.html",
               "academic-records-workspace.html", "backend-status.html",
           ]
+          adapter_text = Path("assets/js/backend-ready.js").read_text(encoding="utf-8")
+          export_block = adapter_text.split("window.IgbajoBackend = Object.freeze({", 1)[1].split("});", 1)[0]
+          exported_methods = set(__import__("re").findall(r"\\b[A-Za-z_]\\w*\\b", export_block))
+          used_methods = set()
+          for page_name in pages:
+              page_text = Path(page_name).read_text(encoding="utf-8")
+              used_methods.update(__import__("re").findall(r"IgbajoBackend\\.([A-Za-z_]\\w*)", page_text))
+          missing_methods = sorted(used_methods - exported_methods)
+          if missing_methods:
+              print("Page calls backend methods that are not exported:", missing_methods)
+              sys.exit(1)
+
           errors = []
           for page_name in pages:
               page = Path(page_name)
