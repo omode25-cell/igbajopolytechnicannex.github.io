@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://omode25-cell.github.io/igbajopolytechnicannex.github.io/sitemap.xml
