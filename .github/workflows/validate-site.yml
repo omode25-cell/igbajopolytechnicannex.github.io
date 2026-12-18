@@ -76,7 +76,7 @@ jobs:
             echo "Applying $migration"
             psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
           done
-      - name: Check page scripts, required files and local links
+      - name: Validate empty institutional import templates\n        run: python3 tools/validate_imports.py\n      - name: Check page scripts, required files and local links
         run: |
           python3 - <<'PY'
           from html.parser import HTMLParser
@@ -99,6 +99,14 @@ jobs:
               "supabase/migrations/202612180008_timetable_conflict_prevention.sql",
               "supabase/migrations/202612180009_student_continuation_requests.sql",
               "supabase/migrations/202612180010_atomic_staff_provisioning.sql",
+              "tools/validate_imports.py",
+              "data-import/templates/programmes.csv",
+              "data-import/templates/academic_sessions.csv",
+              "data-import/templates/students.csv",
+              "data-import/templates/courses.csv",
+              "data-import/templates/lecturer_assignments.csv",
+              "data-import/templates/fee_assessments.csv",
+              "data-import/templates/historical_results.csv",
           ]
           missing = [path for path in required if not Path(path).is_file()]
           if missing:
