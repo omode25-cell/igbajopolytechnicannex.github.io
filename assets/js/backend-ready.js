@@ -614,6 +614,7 @@
     listCourseAttendanceSessions, createAttendanceSession, listAttendanceRecords,
     saveAttendance, listMyAttendance, createStudentServiceRequest, listStudentServiceRequests, updateStudentServiceRequest,
     recordAcademicProgression, listAcademicProgression,
-    uploadAcademicIssueFile, listAcademicDocumentIssues, updateAcademicDocumentIssue,\n    listInstitutionalUsers, listAuditLogs, provisionStaffRole
+    uploadAcademicIssueFile, listAcademicDocumentIssues, updateAcademicDocumentIssue,
+    listInstitutionalUsers, listAuditLogs, provisionStaffRole
   });
 })();
