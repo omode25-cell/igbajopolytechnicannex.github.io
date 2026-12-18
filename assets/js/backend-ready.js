@@ -450,7 +450,7 @@
 
   async function listRegistrationWindows() {
     return requireClient().from("course_registration_windows")
-      .select("id,session_id,programme_id,level,semester,opens_at,closes_at,is_open,created_at,academic_sessions(name),programmes(code,title)")
+      .select("id,session_id,programme_id,level,semester,opens_at,closes_at,is_open,created_at,academic_sessions(name)")
       .order("opens_at", { ascending: false });
   }
 
