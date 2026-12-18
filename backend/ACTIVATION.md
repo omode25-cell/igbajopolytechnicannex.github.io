@@ -1,6 +1,6 @@
 # Backend activation runbook
 
-The application now has applicant and student self-service, lecturer and Registry workspaces, a Bursary workspace, an academic-records workspace, a Supabase adapter and eleven ordered database migrations. It remains safe to browse while the institution's database is not configured.
+The application now has applicant and student self-service, lecturer and Registry workspaces, a Bursary workspace, an academic-records workspace, a Supabase adapter and twelve ordered database migrations. It remains safe to browse while the institution's database is not configured.
 
 ## Components
 - Migrations 001–006: identity, admissions, student records, academic workflows, scoped access, private documents and verification ownership.
