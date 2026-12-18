@@ -24,3 +24,17 @@
 .portal-pill{font-size:12px;border-radius:99px;background:#edf2f7;padding:4px 9px}
 .staff-tile{background:#f4f7fb;border-radius:12px;padding:18px}
 @media(max-width:720px){.portal-wrap,.staff-wrap{padding:28px 16px 56px}.portal-grid,.staff-grid{grid-template-columns:1fr}}
+
+
+/* Accessibility and programme finder refinements */
+:focus-visible{outline:3px solid #b7831f;outline-offset:3px}
+.skip-link{position:fixed;z-index:1000;top:8px;left:8px;padding:11px 16px;background:#fff;color:var(--navy);border:2px solid var(--gold);border-radius:8px;font-weight:800;transform:translateY(-160%);transition:transform .15s ease}
+.skip-link:focus{transform:translateY(0)}
+.programme-tools{display:grid;grid-template-columns:minmax(240px,2fr) minmax(180px,1fr) minmax(180px,1fr);gap:14px;max-width:900px;margin:0 0 12px}
+.programme-tools .field{min-width:0}
+.programme-tools input,.programme-tools select{width:100%;min-height:46px;border:1px solid #cbd5df;border-radius:9px;padding:10px 12px;background:#fff;color:var(--ink)}
+.programme-tools input:focus,.programme-tools select:focus{border-color:#386b8d;box-shadow:0 0 0 3px #386b8d1c;outline:none}
+#programmeCount{margin:0 0 14px}
+button,a,input,select,textarea{touch-action:manipulation}
+@media(max-width:720px){.programme-tools{grid-template-columns:1fr;gap:10px}.programme-tools .field{margin:0}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
