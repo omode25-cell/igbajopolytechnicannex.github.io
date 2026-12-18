@@ -61,7 +61,8 @@ async function loadDashboard(){
  show($('academicGrid'),true);
  const s=student.data;$('studentName').textContent='Welcome to your academic workspace';
  $('studentSummary').textContent='Matriculation number: '+s.matric_number+' · Level: '+(s.current_level||'Pending')+' · Status: '+s.academic_status+' · Programme: '+(s.programmes?.title||'Not assigned');
- renderEnrolments(enrol.data||[]);renderAssignments(assignments.data||[]);renderResults(results.data||[],enrol.data||[]);renderTimetable(timetable.data||[]);renderRequests(requests.data||[]);renderAttendance(attendance.data||[]);\n const issued=await IgbajoBackend.listAcademicDocumentIssues();if(issued.error)throw issued.error;renderIssuedDocuments(issued.data||[]);
+ renderEnrolments(enrol.data||[]);renderAssignments(assignments.data||[]);renderResults(results.data||[],enrol.data||[]);renderTimetable(timetable.data||[]);renderRequests(requests.data||[]);renderAttendance(attendance.data||[]);
+ const issued=await IgbajoBackend.listAcademicDocumentIssues();if(issued.error)throw issued.error;renderIssuedDocuments(issued.data||[]);
  renderRegistration(windows.data||[]);
 }
 function renderApplications(rows){const p=$('applicationList');p.replaceChildren();if(!rows.length){node(p,'p','No application drafts found.','muted');return;}rows.forEach(a=>node(p,'div',(a.application_number||'Draft application')+' · '+a.entry_type+' · '+a.status,'portal-item'));}
