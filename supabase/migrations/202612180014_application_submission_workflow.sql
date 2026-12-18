@@ -53,6 +53,13 @@ begin
     raise exception 'Only an active applicant account can submit an application';
   end if;
 
+  if not exists (
+    select 1 from auth.users
+    where id = actor_id and email_confirmed_at is not null
+  ) then
+    raise exception 'Confirm your email address before submitting an application';
+  end if;
+
   select * into target
   from public.applications
   where id = p_application_id and applicant_id = actor_id
