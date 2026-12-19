@@ -74,6 +74,38 @@
     return initPromise;
   }
 
+  function validatePublicConfig(projectUrl, publicKey) {
+    let parsed;
+    try { parsed = new URL(String(projectUrl || "").trim()); }
+    catch { throw new Error("Enter a valid Supabase project URL, for example https://your-project.supabase.co."); }
+    if (parsed.protocol !== "https:" || !parsed.hostname.endsWith(".supabase.co")) {
+      throw new Error("Use the HTTPS URL of the institution-owned Supabase project (…supabase.co).");
+    }
+    const key = String(publicKey || "").trim();
+    if (!key) throw new Error("Enter the Supabase anon or publishable key.");
+    if (/^sb_secret_/i.test(key)) throw new Error("A secret key was detected. Only the public anon/publishable key is allowed in the browser.");
+    try {
+      const payload = key.split(".")[1];
+      if (payload) {
+        const decoded = JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/")));
+        if (decoded.role === "service_role") throw new Error("A service-role key was detected. It must never be used in the browser.");
+      }
+    } catch (error) {
+      if (/service-role/i.test(error.message)) throw error;
+    }
+    return { url: parsed.origin, key };
+  }
+
+  function configure({ supabaseUrl, supabaseAnonKey }) {
+    const safe = validatePublicConfig(supabaseUrl, supabaseAnonKey);
+    cfg.supabaseUrl = safe.url;
+    cfg.supabaseAnonKey = safe.key;
+    state.configured = true;
+    state.client = null;
+    initPromise = null;
+    return { configured: true, projectUrl: safe.url };
+  }
+
   function requireClient() {
     if (!state.client) throw new Error("The institutional backend is not configured or has not initialised.");
     return state.client;
@@ -786,7 +818,7 @@
   }
 
   window.IgbajoBackend = Object.freeze({
-    init, readiness, signUp, signIn, signOut, getSession,
+    init, configure, readiness, signUp, signIn, signOut, getSession,
     getMyApplicantDetails, saveMyApplicantDetails, submitMyApplication,
     listApplicationDocumentRequirements, saveApplicationDocumentRequirement,
     createApplicationDraft, listMyApplications, listPublicProgrammes, uploadMyDocument,
