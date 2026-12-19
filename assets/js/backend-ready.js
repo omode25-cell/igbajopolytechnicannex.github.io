@@ -7,6 +7,7 @@
   const cfg = window.IGBAJO_BACKEND_CONFIG || {};
   const state = { configured: Boolean(cfg.supabaseUrl && cfg.supabaseAnonKey), client: null, sdkLoaded: false };
   let sdkPromise;
+  let initPromise;
 
   function loadSdk() {
     if (window.supabase && window.supabase.createClient) {
@@ -16,29 +17,61 @@
     if (!sdkPromise) {
       sdkPromise = new Promise((resolve, reject) => {
         const script = document.createElement("script");
+        let settled = false;
+        const timeout = window.setTimeout(() => {
+          if (settled) return;
+          settled = true;
+          script.remove();
+          reject(new Error("Timed out loading the Supabase SDK. Check the connection and try again."));
+        }, 15000);
+        const finish = (error, sdk) => {
+          if (settled) return;
+          settled = true;
+          window.clearTimeout(timeout);
+          if (error) reject(error);
+          else resolve(sdk);
+        };
         script.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js";
         script.async = true;
         script.onload = () => {
-          if (!window.supabase || !window.supabase.createClient) return reject(new Error("Supabase SDK did not initialise."));
+          if (!window.supabase || !window.supabase.createClient) {
+            finish(new Error("Supabase SDK did not initialise."));
+            return;
+          }
           state.sdkLoaded = true;
-          resolve(window.supabase);
+          finish(null, window.supabase);
         };
-        script.onerror = () => reject(new Error("Could not load the Supabase SDK. Check network/CDN access."));
+        script.onerror = () => finish(new Error("Could not load the Supabase SDK. Check network/CDN access."));
         document.head.appendChild(script);
+      }).catch(error => {
+        sdkPromise = null;
+        throw error;
       });
     }
     return sdkPromise;
   }
 
-  async function init() {
-    if (!state.configured) return { ready: false, reason: "Project URL and public anon key have not been configured." };
-    const sdk = await loadSdk();
-    state.client = sdk.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {
-      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
-    });
-    const { error } = await state.client.auth.getSession();
-    if (error) throw error;
-    return { ready: true };
+  function init() {
+    if (!state.configured) {
+      return Promise.resolve({ ready: false, reason: "Project URL and public anon key have not been configured." });
+    }
+    if (state.client) return Promise.resolve({ ready: true });
+    if (!initPromise) {
+      initPromise = loadSdk().then(async sdk => {
+        const client = sdk.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {
+          auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+        });
+        const { error } = await client.auth.getSession();
+        if (error) throw error;
+        state.client = client;
+        return { ready: true };
+      }).catch(error => {
+        initPromise = null;
+        state.client = null;
+        throw error;
+      });
+    }
+    return initPromise;
   }
 
   function requireClient() {
@@ -737,7 +770,7 @@
         "academic_document_issues","student_service_requests","course_learning_units","audit_logs"
       ];
       const checks = await Promise.all(requiredTables.map(async table => {
-        const { error } = await state.client.from(table).select("*", { head: true, count: "exact" });
+        const { error } = await state.client.from(table).select("id", { head: true, count: "exact" });
         return { table, ok: !error, error: error?.message || null };
       }));
       result.missingTables = checks.filter(x => !x.ok).map(x => x.table);
