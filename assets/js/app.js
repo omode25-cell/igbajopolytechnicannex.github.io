@@ -103,4 +103,19 @@ document.addEventListener('DOMContentLoaded',()=>{
     [search,level,status].forEach(control=>control.addEventListener('input',update));
     update();
   }
+  const checklist=document.querySelector('[data-applicant-checklist]');
+  if(checklist){
+    const items=[...checklist.querySelectorAll('[data-checklist-item]')];
+    const progress=checklist.querySelector('[data-checklist-progress]');
+    const progressText=checklist.querySelector('#checklistProgressText');
+    const refreshChecklist=()=>{
+      const complete=items.filter(item=>item.checked).length;
+      if(progress)progress.value=complete;
+      if(progressText)progressText.textContent=complete+' of '+items.length+' items prepared';
+    };
+    items.forEach(item=>item.addEventListener('change',refreshChecklist));
+    checklist.querySelector('[data-print-checklist]')?.addEventListener('click',()=>window.print());
+    refreshChecklist();
+  }
+
 });
