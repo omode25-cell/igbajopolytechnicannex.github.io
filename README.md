@@ -15,7 +15,7 @@ Public website and prepared institutional application source for Igbajo Polytech
 - `/academic-records-workspace.html` — progression decisions and controlled transcript/certificate issuance
 - `/academic-operations.html` — registration windows, timetable scheduling and academic notices
 - `/ict-admin.html` — institutional account directory, audit events and controlled staff provisioning
-- `/backend-status.html` — backend readiness diagnostics
+- `/backend-status.html` — guided Supabase connection wizard, database/schema readiness diagnostics and public-config preview
 
 ## Institutional identity and references
 - Mother website: https://www.igbajopolytechnic.edu.ng/
@@ -26,7 +26,7 @@ Public website and prepared institutional application source for Igbajo Polytech
 - Slogan: “Practical knowledge for sustainable development.”
 
 ## Backend and activation
-Seventeen ordered Supabase migrations are in `supabase/migrations/`. Secure staff-role provisioning and applicant matriculation are prepared in `supabase/functions/provision-staff/` and `supabase/functions/matriculate-applicant/`; both require Supabase-side secrets. The application includes applicant/student self-service, secure offered-applicant matriculation, Registry-controlled private document uploads, lecturer course lesson publishing and enrolled-student learning materials, lecturer teaching and attendance, Registry admissions/results/document workflows, Bursary fee and payment-reference reconciliation, and academic progression/document issuance. Follow [the activation runbook](backend/ACTIVATION.md) and [the staging security test matrix](supabase/SECURITY_TEST_MATRIX.md). Empty data-import templates and an offline cross-file validator are in [data-import](data-import/README.md).
+Seventeen ordered Supabase migrations are in `supabase/migrations/`. The guided `/backend-status.html` connection wizard accepts the institution's Supabase project URL and public anon/publishable key, validates the key format, connects from the current browser and probes the database/schema. It never accepts or stores a service-role key. A successful browser test does not publish the configuration for other users; the approved public values must also be committed to `assets/js/backend-config.js` and redeployed. Secure staff-role provisioning and applicant matriculation are prepared in `supabase/functions/provision-staff/` and `supabase/functions/matriculate-applicant/`; both require Supabase-side secrets. The application includes applicant/student self-service, secure offered-applicant matriculation, Registry-controlled private document uploads, lecturer course lesson publishing and enrolled-student learning materials, lecturer teaching and attendance, Registry admissions/results/document workflows, Bursary fee and payment-reference reconciliation, and academic progression/document issuance. Follow [the activation runbook](backend/ACTIVATION.md) and [the staging security test matrix](supabase/SECURITY_TEST_MATRIX.md). Empty data-import templates and an offline cross-file validator are in [data-import](data-import/README.md).
 
 All pages share `assets/css/global.css`. Shared navigation and public programme search are in `assets/js/app.js`.
 
