@@ -35,6 +35,7 @@ jobs:
           node --check assets/js/app.js
           node --check assets/js/backend-ready.js
           node --check assets/js/backend-config.js
+          node tools/test_backend_config.js
       - name: Validate all Supabase migrations against PostgreSQL
         run: |
           sudo apt-get update
@@ -112,6 +113,7 @@ jobs:
               "supabase/migrations/202612190001_course_learning_units.sql",
               "tools/validate_imports.py",
               "tools/test_validate_imports.py",
+              "tools/test_backend_config.js",
               "data-import/templates/programmes.csv",
               "data-import/templates/academic_sessions.csv",
               "data-import/templates/students.csv",
