@@ -24,9 +24,15 @@ The application now has applicant and student self-service, lecturer and Registr
 - `academic-operations.html`: Registry timetable scheduling and audience-targeted notices.
 - `ict-admin.html`: account directory, audit log review and Super Administrator staff provisioning.
 - `data-import/` and `tools/validate_imports.py`: empty CSV templates and offline cross-file validation before a separately authorised server-side import.
-- `backend-status.html`: backend readiness diagnostics.
+- `backend-status.html`: guided connection wizard for the approved project URL/public anon key, live connectivity/schema probes and safe public configuration preview. Test connection is browser-session-only until the approved public config is committed to the site.
 - `supabase/functions/provision-staff/`: server-side staff provisioning function; service-role secrets stay in Supabase.
 - `supabase/functions/matriculate-applicant/`: Registry-only applicant-to-student conversion.
+
+## Guided connection and activation sequence
+
+1. Open the published `/backend-status.html` page. Enter the institution-owned Supabase project URL and public anon/publishable key, then select **Test connection**. The page checks the URL/key format, rejects known secret/service-role formats, loads the Supabase SDK, verifies the session endpoint and probes the required tables.
+2. A successful test in that browser is not yet a site-wide deployment. Provide the approved public URL and public key through the institution's approved handover channel so the development workflow can update `assets/js/backend-config.js`, validate and redeploy the public site. The public anon/publishable key is designed for browser exposure when RLS is correctly configured.
+3. Continue with the institutional activation sequence below. The service-role key and database password must never be pasted into the browser form, GitHub, or chat.
 
 ## Activation sequence
 1. Create an institution-owned Supabase project. Confirm the organisation's data-residency, privacy, retention, backup and processor requirements with the Polytechnic before entering personal data.
