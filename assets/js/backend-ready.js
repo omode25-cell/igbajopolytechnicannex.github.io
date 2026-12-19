@@ -289,6 +289,55 @@
       .eq("course_id", courseId).eq("session_id", sessionId).eq("status", "registered");
   }
 
+  async function listCourseLearningUnits({ courseId, sessionId }) {
+    return requireClient().from("course_learning_units")
+      .select("id,title,summary,content,resource_url,resource_label,unit_type,sort_order,is_published,created_at,updated_at")
+      .eq("course_id", courseId).eq("session_id", sessionId)
+      .order("sort_order").order("created_at");
+  }
+
+  async function listMyLearningUnits() {
+    const student = await getMyStudentRecord();
+    if (student.error) throw student.error;
+    if (!student.data) return { data: [], error: null };
+    const enrolments = await requireClient().from("course_enrollments")
+      .select("course_id,session_id").eq("student_id", student.data.id).eq("status", "registered");
+    if (enrolments.error) throw enrolments.error;
+    if (!enrolments.data.length) return { data: [], error: null };
+    const courseIds = [...new Set(enrolments.data.map(x => x.course_id))];
+    const sessionIds = [...new Set(enrolments.data.map(x => x.session_id))];
+    return requireClient().from("course_learning_units")
+      .select("id,course_id,session_id,title,summary,content,resource_url,resource_label,unit_type,sort_order,created_at,courses(code,title),academic_sessions(name)")
+      .in("course_id", courseIds).in("session_id", sessionIds)
+      .eq("is_published", true).order("sort_order").order("created_at");
+  }
+
+  async function createCourseLearningUnit({ courseId, sessionId, title, summary, content, resourceUrl, resourceLabel, unitType, sortOrder, published }) {
+    const { data: { user }, error: userError } = await requireClient().auth.getUser();
+    if (userError) throw userError;
+    if (!user) throw new Error("Sign in first.");
+    return requireClient().from("course_learning_units").insert({
+      course_id: courseId, session_id: sessionId, title: title.trim(),
+      summary: summary || "", content: content || "",
+      resource_url: resourceUrl || null, resource_label: resourceLabel || null,
+      unit_type: unitType || "lesson", sort_order: Number(sortOrder) || 0,
+      is_published: Boolean(published), created_by: user.id
+    }).select().single();
+  }
+
+  async function updateCourseLearningUnit({ unitId, title, summary, content, resourceUrl, resourceLabel, unitType, sortOrder, published }) {
+    return requireClient().from("course_learning_units").update({
+      title: title.trim(), summary: summary || "", content: content || "",
+      resource_url: resourceUrl || null, resource_label: resourceLabel || null,
+      unit_type: unitType || "lesson", sort_order: Number(sortOrder) || 0,
+      is_published: Boolean(published)
+    }).eq("id", unitId).select().single();
+  }
+
+  async function deleteCourseLearningUnit(unitId) {
+    return requireClient().from("course_learning_units").delete().eq("id", unitId);
+  }
+
   async function createCourseAssignment({ courseId, sessionId, title, instructions, dueAt, maxScore }) {
     const { data: { user }, error: userError } = await requireClient().auth.getUser();
     if (userError) throw userError;
@@ -712,7 +761,7 @@
     registerCourse, listMyTimetable, listMyAssignments, submitAssignment,
     requestVerification, listMyVerificationRequests, listMyResults,
     listMyDocuments, getMyDocumentUrl, getMyProfile,
-    listMyAssignedCourses, listCourseRoster, createCourseAssignment, listCourseAssignments,
+    listMyAssignedCourses, listCourseRoster, listCourseLearningUnits, listMyLearningUnits, createCourseLearningUnit, updateCourseLearningUnit, deleteCourseLearningUnit, createCourseAssignment, listCourseAssignments,
     listCourseSubmissions, gradeAssignmentSubmission, submitCourseResult,
     listResultsForModeration, approveResult, returnResult,
     listApplicationsForReview, updateApplicationStatus, matriculateApplicant, listDocumentsForReview,
