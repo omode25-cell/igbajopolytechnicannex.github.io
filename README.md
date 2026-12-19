@@ -9,7 +9,7 @@ Public website and prepared institutional application source for Igbajo Polytech
 - Student Portal includes authenticated Registry requests for resumption, deferment, reinstatement, withdrawal and clearance
 - `/student-portal.html` — applicant and student self-service
 - `/staff-workspace.html` — staff workspace directory
-- `/lecturer-workspace.html` — assigned course, roster, assessment, result and attendance operations
+- `/lecturer-workspace.html` — assigned course, roster, lesson publishing, assessment, result and attendance operations
 - `/registry-workspace.html` — admissions, document, result and verification request review
 - `/bursary-workspace.html` — fee assessment and payment-reference reconciliation
 - `/academic-records-workspace.html` — progression decisions and controlled transcript/certificate issuance
@@ -26,7 +26,7 @@ Public website and prepared institutional application source for Igbajo Polytech
 - Slogan: “Practical knowledge for sustainable development.”
 
 ## Backend and activation
-Sixteen ordered Supabase migrations are in `supabase/migrations/`. Secure staff-role provisioning and applicant matriculation are prepared in `supabase/functions/provision-staff/` and `supabase/functions/matriculate-applicant/`; both require Supabase-side secrets. The application includes applicant/student self-service, secure offered-applicant matriculation, Registry-controlled private document uploads, lecturer teaching and attendance, Registry admissions/results/document workflows, Bursary fee and payment-reference reconciliation, and academic progression/document issuance. Follow [the activation runbook](backend/ACTIVATION.md) and [the staging security test matrix](supabase/SECURITY_TEST_MATRIX.md). Empty data-import templates and an offline cross-file validator are in [data-import](data-import/README.md).
+Sixteen ordered Supabase migrations are in `supabase/migrations/`. Secure staff-role provisioning and applicant matriculation are prepared in `supabase/functions/provision-staff/` and `supabase/functions/matriculate-applicant/`; both require Supabase-side secrets. The application includes applicant/student self-service, secure offered-applicant matriculation, Registry-controlled private document uploads, lecturer course lesson publishing and enrolled-student learning materials, lecturer teaching and attendance, Registry admissions/results/document workflows, Bursary fee and payment-reference reconciliation, and academic progression/document issuance. Follow [the activation runbook](backend/ACTIVATION.md) and [the staging security test matrix](supabase/SECURITY_TEST_MATRIX.md). Empty data-import templates and an offline cross-file validator are in [data-import](data-import/README.md).
 
 All pages share `assets/css/global.css`. Shared navigation and public programme search are in `assets/js/app.js`.
 
