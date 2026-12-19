@@ -74,6 +74,46 @@ document.addEventListener('DOMContentLoaded',()=>{
     if(!el.hasAttribute('role'))el.setAttribute('role','status');
   });
 
+  const heroCarousel=document.querySelector('[data-hero-carousel]');
+  if(heroCarousel){
+    const slides=[...heroCarousel.querySelectorAll('[data-carousel-slide]')];
+    const dots=[...heroCarousel.querySelectorAll('[data-carousel-to]')];
+    const previous=heroCarousel.querySelector('[data-carousel-prev]');
+    const next=heroCarousel.querySelector('[data-carousel-next]');
+    const pause=heroCarousel.querySelector('[data-carousel-pause]');
+    const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let active=0;
+    let paused=reducedMotion;
+    let timer=null;
+    const show=(index)=>{
+      active=(index+slides.length)%slides.length;
+      slides.forEach((slide,i)=>{
+        const selected=i===active;
+        slide.classList.toggle('is-active',selected);
+        slide.setAttribute('aria-hidden',String(!selected));
+        slide.querySelector('img')?.setAttribute('tabindex',selected?'0':'-1');
+      });
+      dots.forEach((dot,i)=>dot.setAttribute('aria-current',String(i===active)));
+    };
+    const stop=()=>{if(timer!==null){window.clearInterval(timer);timer=null;}};
+    const start=()=>{
+      stop();
+      if(!paused&&slides.length>1)timer=window.setInterval(()=>show(active+1),6500);
+      if(pause){pause.textContent=paused?'Play':'Pause';pause.setAttribute('aria-label',paused?'Start automatic image rotation':'Pause automatic image rotation');}
+    };
+    previous?.addEventListener('click',()=>{show(active-1);start();});
+    next?.addEventListener('click',()=>{show(active+1);start();});
+    dots.forEach((dot,i)=>dot.addEventListener('click',()=>{show(i);start();}));
+    pause?.addEventListener('click',()=>{paused=!paused;start();});
+    heroCarousel.addEventListener('mouseenter',stop);
+    heroCarousel.addEventListener('mouseleave',start);
+    heroCarousel.addEventListener('focusin',stop);
+    heroCarousel.addEventListener('focusout',event=>{if(!heroCarousel.contains(event.relatedTarget))start();});
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else start();});
+    show(0);
+    start();
+  }
+
   document.querySelectorAll('[data-year]').forEach(el=>el.textContent=String(new Date().getFullYear()));
 
   const search=document.getElementById('programmeSearch');
