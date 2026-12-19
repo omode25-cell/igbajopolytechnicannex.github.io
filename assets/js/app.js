@@ -85,16 +85,34 @@ document.addEventListener('DOMContentLoaded',()=>{
     let active=0;
     let paused=reducedMotion;
     let timer=null;
+    const available=()=>slides.map((slide,index)=>({slide,index})).filter(item=>!item.slide.dataset.failed);
     const show=(index)=>{
-      active=(index+slides.length)%slides.length;
+      const choices=available();
+      if(!choices.length){heroCarousel.classList.add('carousel-no-images');return;}
+      const chosen=choices[((index%choices.length)+choices.length)%choices.length];
+      active=chosen.index;
       slides.forEach((slide,i)=>{
         const selected=i===active;
         slide.classList.toggle('is-active',selected);
         slide.setAttribute('aria-hidden',String(!selected));
         slide.querySelector('img')?.setAttribute('tabindex',selected?'0':'-1');
       });
-      dots.forEach((dot,i)=>dot.setAttribute('aria-current',String(i===active)));
+      dots.forEach((dot,i)=>{
+        const failed=Boolean(slides[i]?.dataset.failed);
+        dot.hidden=failed;
+        dot.setAttribute('aria-current',String(i===active));
+      });
+      heroCarousel.classList.remove('carousel-no-images');
     };
+    slides.forEach((slide,index)=>{
+      const img=slide.querySelector('img');
+      img?.addEventListener('error',()=>{
+        slide.dataset.failed='true';
+        if(dots[index])dots[index].hidden=true;
+        if(index===active)show(0);
+        if(!available().length)heroCarousel.classList.add('carousel-no-images');
+      },{once:true});
+    });
     const stop=()=>{if(timer!==null){window.clearInterval(timer);timer=null;}};
     const start=()=>{
       stop();
