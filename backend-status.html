@@ -1,28 +1,142 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Backend activation status | Igbajo Polytechnic</title><link rel="stylesheet" href="assets/css/global.css">
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Connect institutional backend | Igbajo Polytechnic</title>
+<link rel="stylesheet" href="assets/css/global.css">
 <style>
-body{background:#f4f7fb;color:#17283a;font-family:system-ui,sans-serif;margin:0}.wrap{max-width:900px;margin:48px auto;padding:0 20px}.panel{background:white;border:1px solid #dce4ed;border-radius:18px;padding:28px;margin:18px 0}.status{padding:12px 15px;border-radius:10px;background:#fff4d6;color:#674c10;font-weight:700}.muted{color:#617286}.checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}.check{border:1px solid #dce4ed;border-radius:12px;padding:15px}.check strong{display:block;margin-bottom:4px}a{color:#14527a}
-</style></head><body>
-<a class="skip-link" href="#main-content">Skip to main content</a><main id="main-content" class="wrap">
+.backend-wrap{max-width:980px;margin:38px auto;padding:0 20px 64px;color:var(--text,#17283a)}
+.backend-panel{background:var(--surface,#fff);border:1px solid var(--border,#dce4ed);border-radius:18px;padding:clamp(18px,3vw,30px);margin:18px 0;box-shadow:0 12px 32px rgba(20,40,60,.05)}
+.backend-panel h2{margin-top:0}.backend-muted{color:var(--muted,#617286);line-height:1.65}
+.backend-status{padding:14px 16px;border-radius:12px;background:#fff4d6;color:#674c10;font-weight:650}
+.backend-status.good{background:#e8f7ef;color:#17643b}.backend-status.bad{background:#fff0ee;color:#8b2d22}
+.backend-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-top:16px}
+.backend-check{border:1px solid var(--border,#dce4ed);border-radius:12px;padding:14px;min-width:0}
+.backend-check strong{display:block;margin-bottom:5px}.backend-check small{color:var(--muted,#617286);overflow-wrap:anywhere}
+.backend-field{display:grid;gap:7px;margin:16px 0}.backend-field label{font-weight:650}.backend-field input{width:100%;box-sizing:border-box;border:1px solid #b8c6d5;border-radius:10px;padding:13px 14px;font:inherit;background:#fff;color:#17283a}
+.backend-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}.backend-button{border:0;border-radius:10px;padding:12px 18px;font:inherit;font-weight:700;cursor:pointer;background:#142f50;color:#fff}.backend-button.secondary{background:#e9eff5;color:#17324d}.backend-button:disabled{opacity:.6;cursor:wait}
+.backend-note{border-left:4px solid #c99b36;padding:12px 15px;background:#fff9e9;border-radius:0 10px 10px 0;color:#614a1c}
+#config-output{width:100%;min-height:130px;box-sizing:border-box;border:1px solid #b8c6d5;border-radius:10px;padding:12px;font:13px/1.5 ui-monospace,monospace}
+.backend-list{padding-left:22px;line-height:1.8}.backend-top{display:flex;justify-content:space-between;gap:18px;align-items:center;flex-wrap:wrap}
+@media(max-width:600px){.backend-wrap{margin-top:20px}.backend-panel{padding:18px}.backend-actions>*{width:100%}}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main-content">Skip to main content</a>
+<main id="main-content" class="backend-wrap">
 <p><a href="index.html">← Back to Igbajo Polytechnic</a></p>
-<h1>Institutional backend activation</h1>
-<p class="muted">This page checks whether the approved backend configuration has been supplied. It does not create or modify institutional records.</p>
-<section class="panel"><div id="overall" class="status" role="status">Checking configuration…</div><div class="checks" id="checks" aria-live="polite"></div></section>
-<section class="panel"><h2>What is still required?</h2><ol>
-<li>An institution-controlled Supabase project and approved project URL/public anon key.</li>
-<li>Review and application of the database migration in <code>supabase/migrations/</code>.</li>
-<li>Institutional approval of roles, privacy notice, retention rules and document access.</li>
-<li>Secure provisioning of the first administrator, SMTP/MFA configuration and backups.</li>
-<li>Verified programme, course, session and student-record imports.</li>
-<li>Authorised external verification channels and tested operational procedures.</li>
-</ol><p class="muted">Never enter a service-role key or database password into a browser page or GitHub repository.</p></section>
+<div class="backend-top"><div><p class="eyebrow">INSTITUTIONAL ICT SETUP</p><h1>Connect the LMS backend</h1><p class="backend-muted">A guided connection point for the Polytechnic's approved Supabase project.</p></div></div>
+
+<section class="backend-panel" aria-labelledby="connect-title">
+<h2 id="connect-title">Step 1 · Enter the public project details</h2>
+<p class="backend-muted">Use the project URL and public anon/publishable key from the institution-owned Supabase project. The public key is designed for browser use when Row Level Security is correctly configured.</p>
+<div class="backend-note"><strong>Security boundary:</strong> Never enter a service-role/secret key, database password, personal access token or student data here. This form rejects known secret-key formats. The values are used in this browser session only; they are not uploaded or saved by this page.</div>
+<form id="connect-form">
+<div class="backend-field"><label for="project-url">Supabase project URL</label><input id="project-url" name="project-url" type="url" autocomplete="url" placeholder="https://your-project.supabase.co" required></div>
+<div class="backend-field"><label for="public-key">Public anon / publishable key</label><input id="public-key" name="public-key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste the public key" required></div>
+<div class="backend-actions"><button class="backend-button" id="connect-button" type="submit">Test connection</button><button class="backend-button secondary" id="show-key" type="button">Show key</button></div>
+</form>
+</section>
+
+<section class="backend-panel" aria-labelledby="status-title">
+<h2 id="status-title">Step 2 · Connection and schema checks</h2>
+<div id="overall" class="backend-status" role="status" aria-live="polite">Waiting for the approved project details.</div>
+<div class="backend-grid" id="checks">
+<div class="backend-check"><strong>Project configuration</strong><small>Not checked</small></div>
+<div class="backend-check"><strong>Supabase SDK</strong><small>Not checked</small></div>
+<div class="backend-check"><strong>Database connection</strong><small>Not checked</small></div>
+<div class="backend-check"><strong>Required schema</strong><small>Not checked</small></div>
+<div class="backend-check"><strong>Signed-in session</strong><small>Not checked</small></div>
+</div>
+<p id="missing-tables" class="backend-muted"></p>
+</section>
+
+<section class="backend-panel" aria-labelledby="publish-title">
+<h2 id="publish-title">Step 3 · Prepare the site-wide connection</h2>
+<p class="backend-muted">A successful test above connects only this browser session. To make the connection available to all students and staff on the published website, the approved public values must be placed in the repository's <code>assets/js/backend-config.js</code> and redeployed. You can provide the project URL and public key to the development workflow for that controlled update.</p>
+<label for="config-output"><strong>Public configuration preview</strong></label>
+<textarea id="config-output" readonly placeholder="The safe configuration snippet appears after a successful connection test."></textarea>
+<div class="backend-actions"><button class="backend-button secondary" id="copy-config" type="button" disabled>Copy public configuration</button></div>
+<p class="backend-muted">This preview contains only the public project URL and public anon/publishable key. It does not contain privileged secrets.</p>
+</section>
+
+<section class="backend-panel" aria-labelledby="next-title">
+<h2 id="next-title">Step 4 · Complete institutional activation</h2>
+<ol class="backend-list">
+<li>Have ICT, Registry, Bursary and the data-protection lead approve the schema, roles, privacy rules and retention policy.</li>
+<li>Apply all 17 ordered SQL migrations to the institution-owned staging project, then run the role and negative-access test matrix.</li>
+<li>Deploy the two Edge Functions and enter service-role secrets directly in Supabase Edge Function secrets, never in this browser or GitHub.</li>
+<li>Provision the first Super Administrator through the approved out-of-band process.</li>
+<li>Load verified programmes, sessions, courses, staff assignments and synthetic student records; reconcile imports before live data.</li>
+<li>Complete applicant, student, lecturer, Registry, Bursary and ICT acceptance tests before production approval.</li>
+</ol>
+<p><a href="https://github.com/omode25-cell/igbajopolytechnicannex.github.io/blob/main/backend/ACTIVATION.md" target="_blank" rel="noopener">Open the complete backend activation runbook</a> · <a href="https://github.com/omode25-cell/igbajopolytechnicannex.github.io/blob/main/supabase/SECURITY_TEST_MATRIX.md" target="_blank" rel="noopener">Open the security test matrix</a></p>
+</section>
 </main>
-<script src="assets/js/backend-config.js"></script><script src="assets/js/backend-ready.js"></script>
+<script src="assets/js/backend-config.js"></script>
+<script src="assets/js/backend-ready.js"></script>
 <script>
-(async()=>{const host=document.getElementById('checks'),overall=document.getElementById('overall');
-const labels=[['configured','Project configuration'],['sdkLoaded','Supabase client library'],['connection','Database connectivity'],['schemaReady','All institutional tables'],['authenticated','Signed-in session']];
-try{const s=await window.IgbajoBackend.readiness();overall.textContent=s.message;labels.forEach(([k,label])=>{const el=document.createElement('div');el.className='check';const strong=document.createElement('strong');strong.textContent=(s[k]?'✓ ':'○ ')+label;const small=document.createElement('span');small.className='muted';small.textContent=s[k]?'Available':'Waiting for activation';el.append(strong,small);host.append(el);});if(s.missingTables?.length){const missing=document.createElement('p');missing.className='muted';missing.textContent='Missing or inaccessible tables: '+s.missingTables.join(', ');host.append(missing);}}
-catch(e){overall.textContent=e.message||'Readiness check unavailable.';}
+(() => {
+  const form=document.getElementById("connect-form");
+  const urlInput=document.getElementById("project-url");
+  const keyInput=document.getElementById("public-key");
+  const button=document.getElementById("connect-button");
+  const overall=document.getElementById("overall");
+  const checks=document.getElementById("checks");
+  const missing=document.getElementById("missing-tables");
+  const output=document.getElementById("config-output");
+  const copyButton=document.getElementById("copy-config");
+  const labels=[["configured","Project configuration"],["sdkLoaded","Supabase SDK"],["connection","Database connection"],["schemaReady","Required schema"],["authenticated","Signed-in session"]];
+  const configured=window.IGBAJO_BACKEND_CONFIG||{};
+  if(configured.supabaseUrl)urlInput.value=configured.supabaseUrl;
+  if(configured.supabaseAnonKey)keyInput.value=configured.supabaseAnonKey;
+
+  function render(result){
+    checks.replaceChildren();
+    labels.forEach(([key,label])=>{
+      const card=document.createElement("div");card.className="backend-check";
+      const strong=document.createElement("strong");strong.textContent=(result[key]?"✓ ":"○ ")+label;
+      const small=document.createElement("small");
+      small.textContent=result[key]?"Passed":(key==="authenticated"?"No user is signed in":"Waiting / not passed");
+      card.append(strong,small);checks.append(card);
+    });
+    overall.textContent=result.message||"Connection check complete.";
+    overall.className="backend-status "+(result.database?"good":(result.connection?"":"bad"));
+    missing.textContent=result.missingTables?.length?"Missing or inaccessible tables: "+result.missingTables.join(", "):"";
+  }
+
+  form.addEventListener("submit",async event=>{
+    event.preventDefault();button.disabled=true;button.textContent="Connecting…";
+    overall.className="backend-status";overall.textContent="Validating the public key and contacting Supabase…";
+    missing.textContent="";copyButton.disabled=true;output.value="";
+    try{
+      window.IgbajoBackend.configure({supabaseUrl:urlInput.value,supabaseAnonKey:keyInput.value});
+      const result=await window.IgbajoBackend.readiness();
+      render(result);
+      if(result.connection){
+        const safeUrl=new URL(urlInput.value).origin;
+        output.value='window.IGBAJO_BACKEND_CONFIG = {\n  supabaseUrl: "'+safeUrl+'",\n  supabaseAnonKey: "'+keyInput.value.trim()+'",\n  storageBucket: "student-private-documents",\n  institutionName: "Igbajo Polytechnic"\n};';
+        copyButton.disabled=false;
+        if(!result.schemaReady)overall.textContent+=" The project responds, but schema activation is incomplete; do not onboard real users yet.";
+        else overall.textContent+=" Database schema is responding. This is a connectivity check, not production approval.";
+      }
+    }catch(error){
+      overall.className="backend-status bad";overall.textContent=error.message||"Connection failed. Check the project URL, public key and network.";
+    }finally{button.disabled=false;button.textContent="Test connection";}
+  });
+  document.getElementById("show-key").addEventListener("click",()=>{
+    const show=keyInput.type==="password";keyInput.type=show?"text":"password";
+    document.getElementById("show-key").textContent=show?"Hide key":"Show key";
+  });
+  copyButton.addEventListener("click",async()=>{
+    try{await navigator.clipboard.writeText(output.value);copyButton.textContent="Copied";setTimeout(()=>copyButton.textContent="Copy public configuration",1800);}
+    catch{output.focus();output.select();overall.textContent="Clipboard access was blocked. The configuration preview is selected so you can copy it manually.";}
+  });
+  if(configured.supabaseUrl&&configured.supabaseAnonKey){
+    window.IgbajoBackend.readiness().then(render).catch(error=>{overall.className="backend-status bad";overall.textContent=error.message;});
+  }else{
+    render({configured:false,sdkLoaded:false,connection:false,schemaReady:false,authenticated:false,message:"No institutional Supabase project is configured yet. Enter the approved public project details above to test the connection."});
+  }
 })();
-</script></body></html>
+</script>
+</body></html>
