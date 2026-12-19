@@ -46,3 +46,26 @@ button,a,input,select,textarea{touch-action:manipulation}
 .password-toggle:hover{background:#eaf0f5}
 
 .nav-links a[aria-current="page"]{color:#8b6415;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
+
+
+/* Applicant preparation checklist */
+.checklist-top{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;flex-wrap:wrap;margin-bottom:12px}
+.checklist-top strong{display:block;color:var(--navy);font:800 1.05rem Manrope}
+.checklist-top p{margin:4px 0 0}
+.checklist-progress{display:block;width:100%;height:12px;margin:12px 0 20px;accent-color:var(--green)}
+.checklist-items{display:grid;gap:10px;margin:16px 0}
+.checklist-item{display:flex;align-items:flex-start;gap:13px;padding:14px;border:1px solid var(--line);border-radius:11px;background:#fbfcfd;cursor:pointer}
+.checklist-item:has(input:checked){background:#f0f7f2;border-color:#a9cdb7}
+.checklist-item input{width:19px;height:19px;flex:0 0 auto;margin:3px 0 0;accent-color:var(--green)}
+.checklist-item span{display:grid;gap:3px}
+.checklist-item strong{color:var(--navy);font-size:.93rem}
+.checklist-item small{color:var(--muted);font-size:.85rem}
+@media print{
+  .utility,.site-header,.page-hero,.footer,.checklist-top button{display:none!important}
+  body{background:#fff;color:#111;font-size:12pt}
+  .section{padding:12px 0}
+  .container{width:100%;max-width:none}
+  .applicant-checklist{box-shadow:none;border:0;padding:0}
+  .checklist-item{break-inside:avoid;background:#fff!important;border:1px solid #bbb}
+  .checklist-item input{appearance:auto}
+}
