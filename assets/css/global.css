@@ -207,3 +207,23 @@ img{height:auto}
 .menu-extra .btn{width:100%;justify-content:center}
 .utility{display:none!important}
 @media(max-width:720px){.nav-wrap{min-height:70px}.brand-logo{width:48px;height:48px;flex-basis:48px}.brand-name{font-size:.83rem}.brand-name small{font-size:.58rem}.nav-links{right:0;width:min(420px,94vw)}}
+
+
+/* Homepage hero image carousel */
+.hero-carousel{isolation:isolate}
+.hero-carousel-track,.hero-carousel-slide{position:absolute;inset:0;width:100%;height:100%}
+.hero-carousel-slide{opacity:0;visibility:hidden;transition:opacity .65s ease;z-index:0}
+.hero-carousel-slide.is-active{opacity:1;visibility:visible;z-index:1}
+.hero-carousel-slide>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 36%;z-index:-2}
+.hero-carousel-slide:after{content:"";position:absolute;inset:42% 0 0;background:linear-gradient(0deg,rgba(5,22,38,.88),transparent);z-index:-1}
+.hero-carousel-slide .hero-visual-caption{z-index:2}
+.hero-carousel-controls{position:absolute;z-index:4;left:18px;right:18px;bottom:92px;display:flex;align-items:center;gap:10px}
+.hero-carousel-arrow,.hero-carousel-pause{display:grid;place-items:center;min-width:36px;height:36px;border:1px solid #ffffffa8;border-radius:50%;background:#102b46c9;color:#fff;font-size:1.25rem;cursor:pointer}
+.hero-carousel-pause{width:auto;padding:0 11px;border-radius:999px;font-size:.72rem;font-weight:800}
+.hero-carousel-dots{display:flex;align-items:center;justify-content:center;gap:7px;flex:1}
+.hero-carousel-dots button{width:9px;height:9px;padding:0;border:1px solid #fff;border-radius:50%;background:#ffffff70;cursor:pointer}
+.hero-carousel-dots button[aria-current="true"]{width:23px;border-radius:99px;background:#fff}
+.hero-carousel-arrow:hover,.hero-carousel-pause:hover{background:#fff;color:var(--brand-primary)}
+.hero-carousel button:focus-visible{outline:3px solid #f0cc70;outline-offset:3px}
+@media(max-width:720px){.hero-carousel-controls{bottom:100px;left:13px;right:13px;gap:7px}.hero-carousel-arrow{min-width:34px;height:34px}.hero-carousel-pause{height:34px}}
+@media(prefers-reduced-motion:reduce){.hero-carousel-slide{transition:none}}
