@@ -33,5 +33,14 @@ All pages share `assets/css/global.css`. Shared navigation and public programme 
 ## Production boundary
 The repository does not contain an institution-owned Supabase project configuration or production student records. No real payment provider, bank settlement feed, NBTE/JAMB API, digital-signature provider or institutional identity provider is connected. Payment references remain pending until independently reconciled by authorised Bursary staff. Official documents require Registry approval and a different officer to issue them. Do not use the portal for real institutional transactions until the migrations, account provisioning, policy tests and operational sign-off are complete.
 
+## Global visual design system
+All public, admissions and LMS workspaces use `assets/css/global.css` as the shared source of truth. It now includes institutional design tokens, accessible interaction states, responsive editorial layouts, reusable blog/article cards, media treatments and consistent spacing, typography, surfaces and controls.
+
+The visual direction is informed by published international university design-system guidance (including UCL, Yale and HarvardSites), adapted to Igbajo Polytechnic's existing navy-and-gold identity rather than copying another institution's branding.
+
+## Photography credits
+- Homepage classroom image: Kampus Production, via Pexels, free-to-use photo: https://www.pexels.com/photo/black-students-and-teacher-sitting-at-conference-in-university-5940830/
+- The photo is illustrative stock photography, not a photograph of Igbajo Polytechnic or a claim about its facilities. Replace it with institution-approved campus and student photography when available.
+
 ## GitHub Pages
 The repository root is the published site. In GitHub Settings → Pages, choose **GitHub Actions** as the source. Deployment workflow: `.github/workflows/deploy-pages.yml`.
