@@ -109,6 +109,7 @@ jobs:
               "supabase/migrations/202612180014_application_submission_workflow.sql",
               "supabase/migrations/202612180015_application_status_state_machine.sql",
               "supabase/migrations/202612180016_application_reference_numbers.sql",
+              "supabase/migrations/202612190001_course_learning_units.sql",
               "tools/validate_imports.py",
               "tools/test_validate_imports.py",
               "data-import/templates/programmes.csv",
