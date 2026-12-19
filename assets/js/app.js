@@ -89,7 +89,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     const show=(index)=>{
       const choices=available();
       if(!choices.length){heroCarousel.classList.add('carousel-no-images');return;}
-      const chosen=choices[((index%choices.length)+choices.length)%choices.length];
+      const chosen=choices.find(item=>item.index===index)??choices[((index%choices.length)+choices.length)%choices.length];
       active=chosen.index;
       slides.forEach((slide,i)=>{
         const selected=i===active;
