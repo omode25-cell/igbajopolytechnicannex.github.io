@@ -734,7 +734,7 @@
         "lecturer_course_assignments","course_registration_windows","timetable_entries",
         "academic_notices","course_assignments","assignment_submissions","fee_assessments",
         "payment_records","attendance_sessions","attendance_records","academic_progression",
-        "academic_document_issues","student_service_requests","audit_logs"
+        "academic_document_issues","student_service_requests","course_learning_units","audit_logs"
       ];
       const checks = await Promise.all(requiredTables.map(async table => {
         const { error } = await state.client.from(table).select("*", { head: true, count: "exact" });
