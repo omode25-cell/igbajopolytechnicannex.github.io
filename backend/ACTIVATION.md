@@ -1,6 +1,6 @@
 # Backend activation runbook
 
-The application now has applicant and student self-service, lecturer and Registry workspaces, a Bursary workspace, an academic-records workspace, a Supabase adapter and sixteen ordered database migrations. It remains safe to browse while the institution's database is not configured.
+The application now has applicant and student self-service, lecturer and Registry workspaces, a Bursary workspace, an academic-records workspace, a Supabase adapter and seventeen ordered database migrations. It remains safe to browse while the institution's database is not configured.
 
 ## Components
 - Migrations 001–006: identity, admissions, student records, academic workflows, scoped access, private documents and verification ownership.
@@ -14,6 +14,7 @@ The application now has applicant and student self-service, lecturer and Registr
 - `supabase/migrations/202612180014_application_submission_workflow.sql`: adds Registry-configured document checklists, applicant personal details and a server-validated application submission action.
 - `supabase/migrations/202612180015_application_status_state_machine.sql`: enforces applicant submission and controlled Admissions/Registry status transitions at the database boundary.
 - `supabase/migrations/202612180016_application_reference_numbers.sql`: generates unique internal application tracking references; these are not student matriculation numbers.
+- `supabase/migrations/202612190001_course_learning_units.sql`: lecturer-authored course lessons and resources, with published-content visibility restricted to enrolled students and assigned lecturers.
 - `assets/js/backend-ready.js`: authentication, applicant/student services, lecturer operations, Registry review, finance, attendance, progression and document-issuance operations.
 - `student-portal.html`: applicant drafts, private document uploads, registration, assignments, approved results, timetable, attendance, verification requests, issued academic documents and academic continuation requests.
 - `lecturer-workspace.html`: assigned courses, rosters, assignment publication, marking, result submission and attendance capture.
