@@ -269,6 +269,18 @@ with check (public.has_any_role(array['lecturer','registrar','ict_admin','super_
 create policy "staff delete library resources" on public.library_resources
 for delete to authenticated using (public.has_any_role(array['registrar','ict_admin','super_admin']::public.app_role[]));
 
+create or replace function public.guard_library_resource_owner()
+returns trigger language plpgsql security definer set search_path=public as $fn$
+begin
+ if new.uploaded_by is distinct from old.uploaded_by or new.created_at is distinct from old.created_at then
+  raise exception 'Library resource uploader and creation time are immutable';
+ end if;
+ return new;
+end $fn$;
+drop trigger if exists guard_library_resource_owner on public.library_resources;
+create trigger guard_library_resource_owner before update on public.library_resources
+for each row execute function public.guard_library_resource_owner();
+
 -- Private object storage for institutional library documents.
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
 values(
