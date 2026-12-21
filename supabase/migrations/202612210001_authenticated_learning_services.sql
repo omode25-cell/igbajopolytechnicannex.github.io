@@ -184,9 +184,13 @@ create policy "read published course library" on public.library_resources
 for select to authenticated using (status='published' and visibility='enrolled_course' and public.is_enrolled_student(course_id,session_id));
 create policy "staff read library resources" on public.library_resources
 for select to authenticated using (public.has_any_role(array['lecturer','registrar','ict_admin','super_admin']::public.app_role[]) or (course_id is not null and public.is_assigned_lecturer(course_id,session_id)));
-create policy "staff manage library resources" on public.library_resources
-for all to authenticated using (public.has_any_role(array['lecturer','registrar','ict_admin','super_admin']::public.app_role[]))
-with check (uploaded_by=auth.uid() and public.has_any_role(array['lecturer','registrar','ict_admin','super_admin']::public.app_role[]));
+create policy "staff insert library resources" on public.library_resources
+for insert to authenticated with check (uploaded_by=auth.uid() and public.has_any_role(array['lecturer','registrar','ict_admin','super_admin']::public.app_role[]));
+create policy "staff update library resources" on public.library_resources
+for update to authenticated using (public.has_any_role(array['lecturer','registrar','ict_admin','super_admin']::public.app_role[]))
+with check (public.has_any_role(array['lecturer','registrar','ict_admin','super_admin']::public.app_role[]));
+create policy "staff delete library resources" on public.library_resources
+for delete to authenticated using (public.has_any_role(array['registrar','ict_admin','super_admin']::public.app_role[]));
 create table if not exists public.student_support_tickets (
   id uuid primary key default gen_random_uuid(),
   ticket_number text unique,
