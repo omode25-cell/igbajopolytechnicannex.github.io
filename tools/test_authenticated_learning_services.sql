@@ -279,6 +279,20 @@ begin
  exception when others then v_blocked:=true;
  end;
  if not v_blocked then raise exception 'Published assessment history could be deleted'; end if;
+ v_blocked:=false;
+ begin
+  insert into public.exam_assessments(id,course_id,session_id,title,duration_minutes,attempt_limit,pass_mark,status,created_by)
+  values('d0000000-0000-4000-8000-00000000000d','60000000-0000-4000-8000-000000000006','50000000-0000-4000-8000-000000000005','CI Direct Publish',10,1,50,'published',auth.uid());
+ exception when others then v_blocked:=true;
+ end;
+ if not v_blocked then raise exception 'An assessment could be inserted directly as published'; end if;
+ v_blocked:=false;
+ begin
+  insert into public.exam_assessments(id,course_id,session_id,title,duration_minutes,attempt_limit,pass_mark,status,created_by)
+  values('e0000000-0000-4000-8000-00000000000e','60000000-0000-4000-8000-000000000006','50000000-0000-4000-8000-000000000005','CI Spoof Creator',10,1,50,'draft','10000000-0000-4000-8000-000000000001');
+ exception when others then v_blocked:=true;
+ end;
+ if not v_blocked then raise exception 'A lecturer could forge an assessment creator identity'; end if;
 end $test$;
 
 reset role;
