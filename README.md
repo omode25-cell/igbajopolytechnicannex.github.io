@@ -15,7 +15,7 @@ Public website and prepared institutional application source for Igbajo Polytech
 - `/academic-records-workspace.html` — progression decisions and controlled transcript/certificate issuance
 - `/academic-operations.html` — registration windows, timetable scheduling and academic notices
 - `/ict-admin.html` — institutional account directory, audit events and controlled staff provisioning
-- `/backend-status.html` — guided Supabase connection wizard, database/schema readiness diagnostics and public-config preview
+- `/backend-status.html` — guided Supabase connection wizard, database/schema readiness diagnostics and public-config preview\n- `/institutional-integrations.html` — ICT-only diagnostics and approved read-only API bridge for the mother website and admissions e-portal
 
 ## Institutional identity and references
 - Mother website: https://www.igbajopolytechnic.edu.ng/
@@ -30,7 +30,7 @@ Seventeen ordered Supabase migrations are in `supabase/migrations/`. The guided 
 
 All pages share `assets/css/global.css`. Shared navigation and public programme search are in `assets/js/app.js`.
 
-## Production boundary
+## Institutional shared-data integration\nThe integration architecture and data ownership plan are documented in `INSTITUTIONAL_API_INTEGRATION.md`. A server-side, ICT-restricted, read-only Edge Function is prepared at `supabase/functions/institutional-bridge/`. It accepts only explicitly allowlisted HTTPS JSON GET endpoints on institutional domains; upstream API credentials remain in Supabase Edge Function secrets. No mother-site/e-portal API documentation or credentials have yet been supplied, so no upstream endpoint is claimed to be connected. Write operations remain disabled until written institutional approval and a field-level API contract are available.\n\n## Production boundary
 The repository does not contain an institution-owned Supabase project configuration or production student records. No real payment provider, bank settlement feed, NBTE/JAMB API, digital-signature provider or institutional identity provider is connected. Payment references remain pending until independently reconciled by authorised Bursary staff. Official documents require Registry approval and a different officer to issue them. Do not use the portal for real institutional transactions until the migrations, account provisioning, policy tests and operational sign-off are complete.
 
 ## Global visual design system
