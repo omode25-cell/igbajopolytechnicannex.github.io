@@ -427,7 +427,7 @@ for each row execute function public.guard_support_ticket_insert();
 create or replace function public.is_active_institutional_user()
 returns boolean language sql stable security definer set search_path=public
 as $fn$
- select exists(select 1 from public.profiles p where p.id=auth.uid() and p.is_active=true)
+ select public.is_active_institutional_user()
 $fn$;
 create or replace function public.is_current_user_support_staff()
 returns boolean language sql stable security definer set search_path=public
@@ -454,11 +454,11 @@ for insert to authenticated with check (
 );
 create policy "requester and support staff update ticket" on public.student_support_tickets
 for update to authenticated using (requester_id=auth.uid() or public.is_current_user_support_staff())
-with check (requester_id=auth.uid() or public.has_any_role(array['admissions_officer','registrar','bursar','ict_admin','super_admin']::public.app_role[]));
+with check (requester_id=auth.uid() or public.is_current_user_support_staff());
 create policy "ticket participants read messages" on public.student_support_messages
-for select to authenticated using (exists(select 1 from public.student_support_tickets t where t.id=ticket_id and (t.requester_id=auth.uid() or public.has_any_role(array['admissions_officer','registrar','bursar','ict_admin','super_admin']::public.app_role[]))) and (not internal_note or public.has_any_role(array['admissions_officer','registrar','bursar','ict_admin','super_admin']::public.app_role[])));
+for select to authenticated using (exists(select 1 from public.student_support_tickets t where t.id=ticket_id and (t.requester_id=auth.uid() or public.is_current_user_support_staff())) and (not internal_note or public.is_current_user_support_staff()));
 create policy "ticket participants add messages" on public.student_support_messages
-for insert to authenticated with check (author_id=auth.uid() and not internal_note and exists(select 1 from public.student_support_tickets t where t.id=ticket_id and (t.requester_id=auth.uid() or public.has_any_role(array['admissions_officer','registrar','bursar','ict_admin','super_admin']::public.app_role[]))));
+for insert to authenticated with check (author_id=auth.uid() and not internal_note and exists(select 1 from public.student_support_tickets t where t.id=ticket_id and (t.requester_id=auth.uid() or public.is_current_user_support_staff())));
 create index if not exists idx_support_tickets_requester on public.student_support_tickets(requester_id,created_at desc);
 create index if not exists idx_support_tickets_queue on public.student_support_tickets(status,priority,created_at);
 drop trigger if exists exam_assessments_updated_at on public.exam_assessments;
@@ -608,7 +608,7 @@ for each row execute function public.guard_support_ticket_update();
 create policy "support staff add internal notes" on public.student_support_messages
 for insert to authenticated with check (
   author_id=auth.uid() and internal_note=true
-  and public.has_any_role(array['admissions_officer','registrar','bursar','ict_admin','super_admin']::public.app_role[])
+  and public.is_current_user_support_staff()
 );
 -- Attempt and response read policies above use non-recursive SECURITY DEFINER scope helpers.
 -- Keep an audit trail for institutional content and support workflows.
