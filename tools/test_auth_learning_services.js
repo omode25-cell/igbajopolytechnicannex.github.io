@@ -54,6 +54,7 @@ const checks=[
  ["learning progress RPC is exported by the backend adapter",adapter.includes("setCourseLearningUnitCompletion")&&adapter.includes("set_course_learning_unit_completion")],
  ["backend readiness requires the LMS progress table",adapter.includes('"course_learning_progress"')],
  ["assignment file uploads use a private bucket with a 25 MB limit",assignmentMigration.includes("course-assignment-submissions")&&assignmentMigration.includes("26214400")&&adapter.includes("25 * 1024 * 1024")],
+ ["assignment storage policies use recursion-safe server helpers",assignmentMigration.includes("can_upload_assignment_file")&&assignmentMigration.includes("can_read_assignment_submission_file")&&assignmentMigration.includes("set row_security=off")],
  ["assignment storage policies restrict uploads to active enrolled students",assignmentMigration.includes("public.is_enrolled_student(a.course_id,a.session_id)")&&assignmentMigration.includes("public=false")],
  ["students can view their own submitted work, marks and lecturer feedback",studentPortal.includes("listMyAssignmentSubmissions")&&studentPortal.includes("Lecturer feedback: ")&&studentPortal.includes("Mark: ")],
  ["students cannot submit empty work and can attach files",studentPortal.includes("Write a response or attach a file")&&studentPortal.includes("file.files[0]")&&adapter.includes("storage_path: storagePath")],
