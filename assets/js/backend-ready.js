@@ -993,6 +993,14 @@
     return query.range(start,start+size-1);
   }
 
+  async function invokeInstitutionalBridge(payload) {
+    const client = requireClient();
+    const { data: { session }, error: sessionError } = await client.auth.getSession();
+    if (sessionError) throw sessionError;
+    if (!session?.access_token) throw new Error("Sign in with an authorised ICT account first.");
+    return client.functions.invoke("institutional-bridge", { body: payload || {} });
+  }
+
   async function readiness() {
     const result = {
       configured: state.configured, sdkLoaded: state.sdkLoaded, authenticated: false,
@@ -1035,7 +1043,7 @@
   }
 
   window.IgbajoBackend = Object.freeze({
-    init, configure, readiness, signUp, signIn, signOut, getSession,
+    init, configure, readiness, signUp, signIn, signOut, getSession, invokeInstitutionalBridge,
     getMyApplicantDetails, saveMyApplicantDetails, submitMyApplication,
     listApplicationDocumentRequirements, saveApplicationDocumentRequirement,
     createApplicationDraft, listMyApplications, listPublicProgrammes, uploadMyDocument,
