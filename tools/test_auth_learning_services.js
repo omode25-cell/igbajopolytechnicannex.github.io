@@ -42,7 +42,8 @@ const checks=[
  ["course learning progress is stored in a dedicated RLS table",progressMigration.includes("course_learning_progress")&&progressMigration.includes("enable row level security")],
  ["lesson completion is validated by the server against active enrolment",progressMigration.includes("is_enrolled_student(v_course,v_session)")&&progressMigration.includes("is_published")],
  ["students can see and update lesson completion in the portal",studentPortal.includes("renderLearningUnits(learningUnits.data||[],learningProgress.data||[])")&&studentPortal.includes("setCourseLearningUnitCompletion")],
- ["learning progress RPC is exported by the backend adapter",adapter.includes("setCourseLearningUnitCompletion")&&adapter.includes("set_course_learning_unit_completion")]
+ ["learning progress RPC is exported by the backend adapter",adapter.includes("setCourseLearningUnitCompletion")&&adapter.includes("set_course_learning_unit_completion")],
+ ["backend readiness requires the LMS progress table",adapter.includes('"course_learning_progress"')]
 ];
 for(const [name,ok] of checks){assert.ok(ok,name);process.stdout.write("PASS "+name+"\n");}
 process.stdout.write("PASS "+usedIds.size+" page element references and "+usedMethods.size+" backend adapter methods\n");
