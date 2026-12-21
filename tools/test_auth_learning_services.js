@@ -6,6 +6,8 @@ const adapter=fs.readFileSync("assets/js/backend-ready.js","utf8");
 const migration=fs.readFileSync("supabase/migrations/202612210001_authenticated_learning_services.sql","utf8");
 const progressMigration=fs.readFileSync("supabase/migrations/202612210002_course_learning_progress.sql","utf8");
 const studentPortal=fs.readFileSync("student-portal.html","utf8");
+const lecturerWorkspace=fs.readFileSync("lecturer-workspace.html","utf8");
+const assignmentMigration=fs.readFileSync("supabase/migrations/202612210003_assignment_file_submissions.sql","utf8");
 const ids=new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]));
 const usedIds=new Set([...js.matchAll(/\$\("([^"]+)"\)/g)].map(m=>m[1]));
 const missingIds=[...usedIds].filter(id=>!ids.has(id));
@@ -44,11 +46,11 @@ const checks=[
  ["students can see and update lesson completion in the portal",studentPortal.includes("renderLearningUnits(learningUnits.data||[],learningProgress.data||[])")&&studentPortal.includes("setCourseLearningUnitCompletion")],
  ["learning progress RPC is exported by the backend adapter",adapter.includes("setCourseLearningUnitCompletion")&&adapter.includes("set_course_learning_unit_completion")],
  ["backend readiness requires the LMS progress table",adapter.includes('"course_learning_progress"')],
- ["assignment file uploads use a private bucket with a 25 MB limit",progressMigration.length>0&&adapter.includes('course-assignment-submissions')&&adapter.includes('25 * 1024 * 1024')],
- ["assignment storage policies restrict uploads to active enrolled students",fs.readFileSync("supabase/migrations/202612210003_assignment_file_submissions.sql","utf8").includes("public.is_enrolled_student(a.course_id,a.session_id)")&&fs.readFileSync("supabase/migrations/202612210003_assignment_file_submissions.sql","utf8").includes("public=false")],
+ ["assignment file uploads use a private bucket with a 25 MB limit",assignmentMigration.includes("course-assignment-submissions")&&assignmentMigration.includes("26214400")&&adapter.includes("25 * 1024 * 1024")],
+ ["assignment storage policies restrict uploads to active enrolled students",assignmentMigration.includes("public.is_enrolled_student(a.course_id,a.session_id)")&&assignmentMigration.includes("public=false")],
  ["students can view their own submitted work, marks and lecturer feedback",studentPortal.includes("listMyAssignmentSubmissions")&&studentPortal.includes("Lecturer feedback: ")&&studentPortal.includes("Mark: ")],
  ["students cannot submit empty work and can attach files",studentPortal.includes("Write a response or attach a file")&&studentPortal.includes("file.files[0]")&&adapter.includes("storage_path: storagePath")],
- ["lecturers can securely open submitted files and grade within assignment maximum",html.includes("getAssignmentSubmissionUrl")&&adapter.includes("storage_path,submitted_at,score,feedback")&&js.includes("numericScore>maxScore") ]
+ ["lecturers can securely open submitted files and grade within assignment maximum",lecturerWorkspace.includes("getAssignmentSubmissionUrl")&&adapter.includes("storage_path,submitted_at,score,feedback")&&lecturerWorkspace.includes("numericScore>maxScore") ]
 ];
 for(const [name,ok] of checks){assert.ok(ok,name);process.stdout.write("PASS "+name+"\n");}
 process.stdout.write("PASS "+usedIds.size+" page element references and "+usedMethods.size+" backend adapter methods\n");
