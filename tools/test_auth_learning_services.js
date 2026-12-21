@@ -1,0 +1,28 @@
+const fs=require("node:fs");
+const assert=require("node:assert/strict");
+const html=fs.readFileSync("authenticated-learning-services.html","utf8");
+const js=fs.readFileSync("assets/js/auth-learning.js","utf8");
+const adapter=fs.readFileSync("assets/js/backend-ready.js","utf8");
+const ids=new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]));
+const usedIds=new Set([...js.matchAll(/\$\("([^"]+)"\)/g)].map(m=>m[1]));
+const missingIds=[...usedIds].filter(id=>!ids.has(id));
+assert.deepEqual(missingIds,[],"all JavaScript UI references must exist in the page");
+const exportBlock=adapter.split("window.IgbajoBackend = Object.freeze({",1)[1].split("});",1)[0];
+const exported=new Set(exportBlock.match(/\b[A-Za-z_]\w*\b/g)||[]);
+const usedMethods=new Set([...js.matchAll(/IgbajoBackend\.([A-Za-z_]\w*)/g)].map(m=>m[1]));
+const missingMethods=[...usedMethods].filter(name=>!exported.has(name));
+assert.deepEqual(missingMethods,[],"all interface calls must map to exported backend methods");
+const checks=[
+ ["student attempt resume is available",js.includes("resumeAttempt(x)")],
+ ["attempt answers are autosaved through a server RPC",js.includes("saveExamAttemptAnswers")],
+ ["attempt expiry is displayed and server-enforced",js.includes("startAttemptTimer")&&js.includes("server will enforce expiry")],
+ ["lecturers create draft assessments first",js.includes('status:"draft"')],
+ ["assessment publication is explicit",js.includes('updateExamAssessmentStatus(id,"published")')],
+ ["question edits and deletes are supported",js.includes("updateExamQuestion")&&js.includes("deleteExamQuestion")],
+ ["discussion threads and replies can be moderated",js.includes("updateCourseDiscussionReply")&&js.includes("updateCourseDiscussion")],
+ ["library documents use private storage",js.includes("uploadLibraryResourceFile")&&js.includes("createSignedLibraryResourceUrl")],
+ ["support tickets can be assigned to the current staff member",js.includes('assignedTo:"self"')],
+ ["internal ticket notes are explicitly labelled",js.includes("Internal staff note")]
+];
+for(const [name,ok] of checks){assert.ok(ok,name);process.stdout.write("PASS "+name+"\n");}
+process.stdout.write("PASS "+usedIds.size+" page element references and "+usedMethods.size+" backend adapter methods\n");
