@@ -99,13 +99,46 @@ async function loadLibrary(){
 }
 $("alsRefreshLibrary").addEventListener("click",()=>loadLibrary().catch(e=>msg(e.message,"error")));let librarySearchTimer=null;$("alsLibrarySearch").addEventListener("input",()=>{clearTimeout(librarySearchTimer);librarySearchTimer=setTimeout(()=>loadLibrary().catch(e=>msg(e.message,"error")),300);});$("alsLibraryCategory").addEventListener("change",()=>loadLibrary().catch(e=>msg(e.message,"error")));
 $("alsLibraryCreate").addEventListener("submit",async e=>{e.preventDefault();let uploadedPath=null;try{const url=$("alsResourceUrl").value.trim(),file=$("alsResourceFile").files[0];if(url&&!url.startsWith("https://"))throw Error("Use an HTTPS resource URL.");if(!url&&!file)throw Error("Provide an HTTPS link or upload a document.");if(url&&file)throw Error("Choose either an external link or a document upload, not both.");if(file)uploadedPath=(await IgbajoBackend.uploadLibraryResourceFile(file)).path;await checked(IgbajoBackend.createLibraryResource({title:$("alsResourceTitle").value,description:$("alsResourceDescription").value,resourceType:file?"document":$("alsResourceType").value,category:$("alsResourceCategory").value,externalUrl:url||null,storagePath:uploadedPath,visibility:$("alsResourceVisibility").value}));say("alsLibraryMessage","Resource saved privately as a draft. An authorised manager must publish it.");e.target.reset();await loadLibrary();}catch(err){if(uploadedPath){try{await IgbajoBackend.deleteLibraryResourceFile(uploadedPath);}catch(cleanupError){msg("Resource record failed and its temporary file could not be removed: "+cleanupError.message,"error");}}say("alsLibraryMessage",err.message);}});
-function renderTickets(rows,host,staff){host.replaceChildren();rows.forEach(t=>{const c=card((t.ticket_number||"Ticket")+" · "+t.subject,t.status+" · "+t.priority+" priority · "+t.category+"\n"+t.description);(t.student_support_messages||[]).filter(m=>staff||!m.internal_note).forEach(m=>c.append(el("p","als-reply",(m.internal_note?"Internal note: ":"Message: ")+m.body)));if(staff){const st=el("select"),pr=el("select"),note=el("input");["open","assigned","in_progress","waiting_for_student","resolved","closed"].forEach(x=>st.add(new Option(x.replaceAll("_"," "),x)));["low","normal","high"].forEach(x=>pr.add(new Option(x,x)));st.value=t.status;pr.value=t.priority;note.placeholder="Resolution note";c.append(st,pr,note,btn("Update ticket",async()=>{try{await checked(IgbajoBackend.updateSupportTicket({ticketId:t.id,status:st.value,priority:pr.value,resolutionNote:note.value}));await loadQueue();}catch(err){msg(err.message,"error");}}));}const f=el("form","als-reply-form"),i=el("input"),b=el("button","","Send");i.placeholder=staff?"Reply to student":"Add a message";i.required=true;b.type="submit";let internal=null;if(staff){internal=el("input");internal.type="checkbox";internal.setAttribute("aria-label","Internal note (staff only)");f.append(internal);}f.append(i,b);f.addEventListener("submit",async e=>{e.preventDefault();try{await checked(IgbajoBackend.addSupportTicketMessage({ticketId:t.id,body:i.value,internalNote:Boolean(internal&&internal.checked)}));staff?await loadQueue():await loadSupport();}catch(err){msg(err.message,"error");}});c.append(f);host.append(c);});if(!rows.length)host.append(el("p","muted","No tickets to display."));}
-async function loadQueue(){renderTickets(await checked(IgbajoBackend.listSupportQueue()),$("alsSupportQueue"),true);}
-async function loadSupport(){show("alsStudentSupport",student());show("alsStaffSupport",support());if(student())renderTickets(await checked(IgbajoBackend.listMySupportTickets()),$("alsMyTickets"),false);if(support())await loadQueue();}
+function renderTickets(rows,host,staff){
+ host.replaceChildren();
+ rows.forEach(t=>{
+  const c=card((t.ticket_number||"Ticket")+" · "+t.subject,t.status+" · "+t.priority+" priority · "+t.category+"\n"+t.description);
+  if(staff&&t.assigned_to)c.append(el("p","als-meta","Assigned staff account: "+t.assigned_to));
+  (t.student_support_messages||[]).filter(m=>staff||!m.internal_note).forEach(m=>c.append(el("p","als-reply",(m.internal_note?"Internal staff note: ":"Message: ")+m.body)));
+  if(staff){
+   const st=el("select"),pr=el("select"),note=el("input");
+   ["open","assigned","in_progress","waiting_for_student","resolved","closed"].forEach(x=>st.add(new Option(x.replaceAll("_"," "),x)));
+   ["low","normal","high"].forEach(x=>pr.add(new Option(x,x)));
+   st.value=t.status;pr.value=t.priority;note.placeholder="Resolution note (optional)";
+   c.append(st,pr,note);
+   c.append(btn("Assign to me",async()=>{try{await checked(IgbajoBackend.updateSupportTicket({ticketId:t.id,assignedTo:"self",status:"assigned"}));await loadQueue();}catch(err){msg(err.message,"error");}},"secondary"));
+   c.append(btn("Save ticket updates",async()=>{try{await checked(IgbajoBackend.updateSupportTicket({ticketId:t.id,status:st.value,priority:pr.value,resolutionNote:note.value.trim()||undefined}));await loadQueue();}catch(err){msg(err.message,"error");}}));
+  }
+  const f=el("form","als-reply-form"),i=el("input"),b=el("button","","Send");
+  i.placeholder=staff?"Reply to student":"Add a message";i.required=true;b.type="submit";
+  let internal=null;
+  if(staff){const label=el("label","als-internal-label");internal=el("input");internal.type="checkbox";label.append(internal,el("span","","Internal staff note"));f.append(label);}
+  f.append(i,b);
+  f.addEventListener("submit",async e=>{e.preventDefault();try{await checked(IgbajoBackend.addSupportTicketMessage({ticketId:t.id,body:i.value,internalNote:Boolean(internal&&internal.checked)}));staff?await loadQueue():await loadSupport();}catch(err){msg(err.message,"error");}});
+  c.append(f);host.append(c);
+ });
+ if(!rows.length)host.append(el("p","muted","No tickets to display."));
+}
+async function loadQueue(){
+ supportQueueRows=await checked(IgbajoBackend.listSupportQueue({status:$("alsQueueStatus").value||undefined,limit:100}));
+ const term=$("alsQueueSearch").value.trim().toLowerCase();
+ const filtered=supportQueueRows.filter(t=>!term||[t.ticket_number,t.subject,t.description,t.category].join(" ").toLowerCase().includes(term));
+ renderTickets(filtered,$("alsSupportQueue"),true);
+}
+async function loadSupport(){
+ show("alsStudentSupport",student());show("alsStaffSupport",support());
+ if(student())renderTickets(await checked(IgbajoBackend.listMySupportTickets()),$("alsMyTickets"),false);
+ if(support())await loadQueue();
+}
 $("alsTicketCreate").addEventListener("submit",async e=>{e.preventDefault();try{const r=await checked(IgbajoBackend.createSupportTicket({category:$("alsTicketCategory").value,subject:$("alsTicketSubject").value,description:$("alsTicketDescription").value,priority:$("alsTicketPriority").value}));say("alsTicketMessage","Ticket submitted: "+r.ticket_number);e.target.reset();await loadSupport();}catch(err){say("alsTicketMessage",err.message);}});
-$("alsRefreshDiscussions").addEventListener("click",()=>loadDiscussions().catch(e=>msg(e.message,"error")));$("alsRefreshQueue").addEventListener("click",()=>loadQueue().catch(e=>msg(e.message,"error")));
+$("alsRefreshDiscussions").addEventListener("click",()=>loadDiscussions().catch(e=>msg(e.message,"error")));$("alsRefreshQueue").addEventListener("click",()=>loadQueue().catch(e=>msg(e.message,"error")));$("alsQueueStatus").addEventListener("change",()=>loadQueue().catch(e=>msg(e.message,"error")));$("alsQueueSearch").addEventListener("input",()=>loadQueue().catch(e=>msg(e.message,"error")));
 document.querySelectorAll(".als-tabs button").forEach(b=>b.addEventListener("click",()=>tab(b.dataset.tab)));
-$("alsLogin").addEventListener("submit",async e=>{e.preventDefault();try{const r=await IgbajoBackend.signIn({email:$("alsEmail").value,password:$("alsPassword").value});if(r.error)throw r.error;const p=await IgbajoBackend.getMyProfile();if(p.error)throw p.error;if(!p.data?.is_active)throw Error("Your institutional profile is inactive. Contact ICT.");role=p.data.role;$("alsName").textContent=p.data.full_name||p.data.email;$("alsRole").textContent="Role: "+role;show("alsAuth",false);show("alsWorkspace",true);show("alsSignout",true);show("alsLibraryCreate",lecturer()||support());if(!student()&&!lecturer()&&!support()){msg("Signed in, but your role has no access to these services.","error");return;}msg("Signed in. Database row-level security remains the authority for every operation.","success");await loadCourses();tab("exams");}catch(err){msg(err.message,"error");}});
+$("alsLogin").addEventListener("submit",async e=>{e.preventDefault();try{const r=await IgbajoBackend.signIn({email:$("alsEmail").value,password:$("alsPassword").value});if(r.error)throw r.error;const p=await IgbajoBackend.getMyProfile();if(p.error)throw p.error;if(!p.data?.is_active)throw Error("Your institutional profile is inactive. Contact ICT.");role=p.data.role;$("alsName").textContent=p.data.full_name||p.data.email;$("alsRole").textContent="Role: "+role;show("alsAuth",false);show("alsWorkspace",true);show("alsSignout",true);show("alsLibraryCreate",libraryManager());if(!student()&&!lecturer()&&!support()){msg("Signed in, but your role has no access to these services.","error");return;}msg("Signed in. Database row-level security remains the authority for every operation.","success");await loadCourses();tab("exams");}catch(err){msg(err.message,"error");}});
 $("alsSignout").addEventListener("click",async()=>{await IgbajoBackend.signOut();location.reload();});
 init().catch(e=>msg(e.message,"error"));
 })();
