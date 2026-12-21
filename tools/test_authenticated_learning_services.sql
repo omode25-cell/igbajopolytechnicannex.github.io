@@ -363,10 +363,6 @@ do $test$
 declare v_ticket uuid; v_probe integer;
 begin
  if not public.is_current_user_library_manager() then raise exception 'CI registrar was not recognised as a library manager'; end if;
- select count(*) into v_probe from public.library_resources;
- raise notice 'Library resource RLS probe: % rows',v_probe;
- select count(*) into v_probe from storage.objects;
- raise notice 'Storage object SELECT policy probe: % rows',v_probe;
  select id into v_ticket from public.student_support_tickets where subject='CI support test';
  update public.student_support_tickets set status='in_progress',assigned_to=auth.uid(),resolution_note='Assigned by CI registrar' where id=v_ticket;
  insert into public.student_support_messages(ticket_id,author_id,body,internal_note)
