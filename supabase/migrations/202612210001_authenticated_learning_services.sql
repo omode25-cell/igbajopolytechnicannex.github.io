@@ -302,6 +302,25 @@ create table if not exists public.library_resources (
   check(storage_path is null or length(storage_path)<=500),
   check(visibility<>'enrolled_course' or (course_id is not null and session_id is not null))
 );
+create or replace function public.is_active_institutional_user()
+returns boolean language sql stable security definer set search_path=public
+as $fn$
+ select exists(select 1 from public.profiles p where p.id=auth.uid() and p.is_active=true)
+$fn$;
+create or replace function public.is_current_user_support_staff()
+returns boolean language sql stable security definer set search_path=public
+as $fn$
+ select exists(
+  select 1 from public.profiles p
+  where p.id=auth.uid() and p.is_active=true
+    and p.role=any(array['admissions_officer','registrar','bursar','ict_admin','super_admin']::public.app_role[])
+ )
+$fn$;
+revoke all on function public.is_active_institutional_user() from public, anon;
+revoke all on function public.is_current_user_support_staff() from public, anon;
+grant execute on function public.is_active_institutional_user() to authenticated;
+grant execute on function public.is_current_user_support_staff() to authenticated;
+
 alter table public.library_resources enable row level security;
 drop policy if exists "read published institutional library" on public.library_resources;
 create policy "read published institutional library" on public.library_resources
@@ -424,25 +443,6 @@ end $fn$;
 drop trigger if exists guard_support_ticket_insert on public.student_support_tickets;
 create trigger guard_support_ticket_insert before insert on public.student_support_tickets
 for each row execute function public.guard_support_ticket_insert();
-create or replace function public.is_active_institutional_user()
-returns boolean language sql stable security definer set search_path=public
-as $fn$
- select exists(select 1 from public.profiles p where p.id=auth.uid() and p.is_active=true)
-$fn$;
-create or replace function public.is_current_user_support_staff()
-returns boolean language sql stable security definer set search_path=public
-as $fn$
- select exists(
-  select 1 from public.profiles p
-  where p.id=auth.uid() and p.is_active=true
-    and p.role=any(array['admissions_officer','registrar','bursar','ict_admin','super_admin']::public.app_role[])
- )
-$fn$;
-revoke all on function public.is_active_institutional_user() from public, anon;
-revoke all on function public.is_current_user_support_staff() from public, anon;
-grant execute on function public.is_active_institutional_user() to authenticated;
-grant execute on function public.is_current_user_support_staff() to authenticated;
-
 alter table public.student_support_tickets enable row level security;
 alter table public.student_support_messages enable row level security;
 create policy "requesters read own tickets and support staff read queue" on public.student_support_tickets
