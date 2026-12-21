@@ -19,6 +19,7 @@ const checks=[
  ["student attempt resume is available",js.includes("resumeAttempt(x)")],
  ["attempt answers are autosaved through a server RPC",js.includes("saveExamAttemptAnswers")&&adapter.includes("save_exam_attempt_answers")],
  ["attempt expiry is displayed and server-enforced",js.includes("startAttemptTimer")&&js.includes("server will enforce expiry")],
+ ["active attempts cannot be accidentally switched",js.includes("Finish or submit your current examination")&&js.includes("timer continues")],
  ["lecturers create draft assessments first",js.includes('status:"draft"')],
  ["assessment publication is explicit",js.includes('updateExamAssessmentStatus(id,"published")')],
  ["question edits and deletes are supported",js.includes("updateExamQuestion")&&js.includes("deleteExamQuestion")],
