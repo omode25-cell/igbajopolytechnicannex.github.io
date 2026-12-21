@@ -121,25 +121,6 @@ as $fn$
  select coalesce(public.current_app_role() = any(allowed), false)
 $fn$;
 
-create or replace function public.is_current_user_student_records_staff()
-returns boolean language sql stable security definer set search_path=public
-set row_security=off
-as $fn$
- select exists(select 1 from public.profiles p where p.id=auth.uid() and p.is_active=true
-  and p.role=any(array['registrar','lecturer','bursar','super_admin']::public.app_role[]))
-$fn$;
-create or replace function public.is_current_user_registry_admin()
-returns boolean language sql stable security definer set search_path=public
-set row_security=off
-as $fn$
- select exists(select 1 from public.profiles p where p.id=auth.uid() and p.is_active=true
-  and p.role=any(array['registrar','super_admin']::public.app_role[]))
-$fn$;
-revoke all on function public.is_current_user_student_records_staff() from public, anon;
-revoke all on function public.is_current_user_registry_admin() from public, anon;
-grant execute on function public.is_current_user_student_records_staff() to authenticated;
-grant execute on function public.is_current_user_registry_admin() to authenticated;
-
 -- Course-scope helpers also require the institutional profile to remain active.
 create or replace function public.is_assigned_lecturer(target_course uuid, target_session uuid)
 returns boolean language sql stable security definer set search_path=public
