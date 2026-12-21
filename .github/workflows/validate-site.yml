@@ -35,7 +35,8 @@ jobs:
           node --check assets/js/app.js
           node --check assets/js/backend-ready.js
           node --check assets/js/backend-config.js
-          node --check assets/js/learning-hub.js\n          node --check assets/js/auth-learning.js
+          node --check assets/js/learning-hub.js
+          node --check assets/js/auth-learning.js
           node tools/test_backend_config.js
           node tools/test_learning_hub.js
       - name: Validate all Supabase migrations against PostgreSQL
