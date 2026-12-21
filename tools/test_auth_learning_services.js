@@ -3,6 +3,7 @@ const assert=require("node:assert/strict");
 const html=fs.readFileSync("authenticated-learning-services.html","utf8");
 const js=fs.readFileSync("assets/js/auth-learning.js","utf8");
 const adapter=fs.readFileSync("assets/js/backend-ready.js","utf8");
+const migration=fs.readFileSync("supabase/migrations/202612210001_authenticated_learning_services.sql","utf8");
 const ids=new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]));
 const usedIds=new Set([...js.matchAll(/\$\("([^"]+)"\)/g)].map(m=>m[1]));
 const missingIds=[...usedIds].filter(id=>!ids.has(id));
@@ -18,7 +19,10 @@ const checks=[
  ["sign-in is disabled until backend readiness passes",js.includes("setLoginEnabled(false)")&&js.includes("setLoginEnabled(true)")],
  ["student attempt resume is available",js.includes("resumeAttempt(x)")],
  ["attempt answers are autosaved through a server RPC",js.includes("saveExamAttemptAnswers")&&adapter.includes("save_exam_attempt_answers")],
- ["attempt expiry is displayed and server-enforced",js.includes("startAttemptTimer")&&js.includes("server will enforce expiry")],
+ ["attempt expiry uses the server-issued expiry timestamp",js.includes("getExamAttemptDetails")&&adapter.includes("expires_at")],
+ ["attempt expiry automatically submits the current answers",js.includes("submitActiveAttempt(true)")&&js.includes("Time is up")],
+ ["students cannot start a second concurrent examination",js.includes("activeAttempt")&&migration.includes("Another examination attempt is already in progress")],
+ ["exam starts are serialized per student",migration.includes("hashtextextended(v_student::text, 0)")],
  ["active attempts cannot be accidentally switched",js.includes("Finish or submit your current examination")&&js.includes("timer continues")],
  ["lecturers create draft assessments first",js.includes('status:"draft"')],
  ["assessment publication is explicit",js.includes('updateExamAssessmentStatus(id,"published")')],
