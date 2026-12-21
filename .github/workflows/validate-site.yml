@@ -37,6 +37,7 @@ jobs:
           node --check assets/js/backend-config.js
           node --check assets/js/learning-hub.js
           node --check assets/js/auth-learning.js
+          node tools/test_auth_learning_services.js
           node tools/test_backend_config.js
           node tools/test_learning_hub.js
       - name: Validate all Supabase migrations against PostgreSQL
@@ -118,7 +119,7 @@ jobs:
               "supabase/migrations/202612210001_authenticated_learning_services.sql",
               "tools/validate_imports.py",
               "tools/test_validate_imports.py",
-              "tools/test_backend_config.js", "tools/test_learning_hub.js", "tools/test_authenticated_learning_services.sql",
+              "tools/test_backend_config.js", "tools/test_learning_hub.js", "tools/test_authenticated_learning_services.sql", "tools/test_auth_learning_services.js",
               "data-import/templates/programmes.csv",
               "data-import/templates/academic_sessions.csv",
               "data-import/templates/students.csv",
