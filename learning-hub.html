@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Igbajo Polytechnic Digital Campus learning hub for practice assessments, learning resources, course discussions and student support.">
+<title>Learning Hub | Igbajo Polytechnic</title>
+<link rel="stylesheet" href="assets/css/global.css">
+<link rel="stylesheet" href="assets/css/learning-hub.css">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Skip to main content</a>
+<header class="site-header"><div class="container nav-wrap"><a class="brand" href="index.html" aria-label="Igbajo Polytechnic"><img class="brand-logo" src="https://igbajopolytechnic.edu.ng/images/logo.png?=1551355073" alt="Igbajo Polytechnic official logo" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"><span class="brand-mark brand-mark-fallback" aria-hidden="true" style="display:none">IP</span><span class="brand-name">IGBAJO POLYTECHNIC<small>DIGITAL CAMPUS</small></span></a><button class="menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="primary-navigation"><span class="hamburger-lines" aria-hidden="true"><i></i><i></i><i></i></span><span class="menu-toggle-label">Menu</span></button><nav class="nav-links" id="primary-navigation"><div class="menu-heading"><strong>IGBAJO POLYTECHNIC</strong><span>Practical knowledge for sustainable development</span></div><a href="index.html">Home</a><a href="student-portal.html">Student portal</a><a href="lecturer-workspace.html">Lecturer workspace</a><a href="student-services.html">Student services</a></nav></div></header>
+<main id="main-content" class="portal-wrap learning-hub">
+<div class="portal-head"><div><p class="eyebrow">DIGITAL CAMPUS · LEARNING & SUPPORT</p><h1>Learning Hub</h1><p class="muted">Practice, discover learning resources, join course conversations and reach student support.</p></div><a class="portal-btn" href="student-portal.html">Return to student portal</a></div>
+<div class="hub-notice" role="status"><strong>Preview workspace:</strong> These tools currently save demonstration activity in this browser only. They do not create official examination attempts, institutional library records, support cases or shared forum posts. Live multi-user operation activates after the approved Supabase backend is connected.</div>
+<nav class="hub-tabs" aria-label="Learning Hub sections">
+<button type="button" class="hub-tab active" data-panel="overview" aria-selected="true">Overview</button>
+<button type="button" class="hub-tab" data-panel="exams" aria-selected="false">Practice & quizzes</button>
+<button type="button" class="hub-tab" data-panel="library" aria-selected="false">Digital library</button>
+<button type="button" class="hub-tab" data-panel="forums" aria-selected="false">Discussions</button>
+<button type="button" class="hub-tab" data-panel="support" aria-selected="false">Student support</button>
+</nav>
+<section class="hub-panel" id="panel-overview">
+<div class="hub-grid">
+<article class="hub-card hub-feature"><p class="eyebrow">LEARN WITH CONFIDENCE</p><h2>Your learning space, in one place.</h2><p>Use practice assessments to check your understanding, explore curated resources, exchange ideas and organise questions for student support.</p><div class="hub-actions"><button type="button" data-go="exams">Start a practice quiz</button><button type="button" class="secondary" data-go="library">Explore resources</button></div></article>
+<article class="hub-card"><span class="hub-icon">01</span><h3>Practice assessments</h3><p>Attempt sample questions, review explanations and see your practice score.</p><button type="button" class="text-button" data-go="exams">Open practice centre →</button></article>
+<article class="hub-card"><span class="hub-icon">02</span><h3>Digital library</h3><p>Find reading lists, study guides and useful learning links by subject.</p><button type="button" class="text-button" data-go="library">Browse library →</button></article>
+<article class="hub-card"><span class="hub-icon">03</span><h3>Course discussions</h3><p>Draft questions and join the conversation in this local preview.</p><button type="button" class="text-button" data-go="forums">Open discussions →</button></article>
+<article class="hub-card"><span class="hub-icon">04</span><h3>Student support</h3><p>Record a support request draft and track its local preview status.</p><button type="button" class="text-button" data-go="support">Get support →</button></article>
+</div>
+<div class="hub-card"><h3>Learning Hub activity on this device</h3><div class="hub-stats"><div><strong id="statAttempts">0</strong><span>Practice attempts</span></div><div><strong id="statPosts">0</strong><span>Discussion drafts</span></div><div><strong id="statTickets">0</strong><span>Support drafts</span></div><div><strong id="statBookmarks">0</strong><span>Saved resources</span></div></div></div>
+</section>
+<section class="hub-panel" id="panel-exams" hidden>
+<div class="hub-section-head"><div><p class="eyebrow">ASSESSMENT PRACTICE</p><h2>Practice & quizzes</h2><p class="muted">Sample questions are for learning and self-assessment only, not official examinations.</p></div></div>
+<div class="hub-grid two">
+<article class="hub-card"><h3>Choose a practice set</h3><label for="quizSelect">Practice topic</label><select id="quizSelect"><option value="digital">Digital literacy · 5 questions</option><option value="study">Study skills · 5 questions</option></select><label for="quizDuration">Time limit</label><select id="quizDuration"><option value="10">10 minutes</option><option value="5">5 minutes</option><option value="0">No timer</option></select><button id="startQuiz" type="button">Start practice</button><p class="muted small">Your answers are saved only when you submit this practice attempt.</p></article>
+<article class="hub-card"><h3>Practice history</h3><div id="attemptHistory" class="hub-list"><p class="muted">No practice attempts yet.</p></div></article>
+</div>
+<div id="quizArea" class="hub-card" hidden><div class="quiz-top"><div><p class="eyebrow">PRACTICE IN PROGRESS</p><h3 id="quizTitle">Practice quiz</h3></div><div class="quiz-clock" id="quizClock" aria-live="off">10:00</div></div><div class="quiz-progress"><span id="quizProgressBar"></span></div><p id="quizProgressText" class="muted small">Question 1 of 5</p><form id="quizForm"><div id="quizQuestion"></div><div class="hub-actions"><button type="button" id="quizPrevious" class="secondary">Previous</button><button type="button" id="quizNext">Next question</button><button type="submit" id="quizSubmit" hidden>Submit practice</button></div></form><p id="quizMessage" class="hub-feedback" role="status"></p></div>
+<div id="quizResult" class="hub-card" hidden><p class="eyebrow">PRACTICE REVIEW</p><h3 id="resultScore"></h3><p id="resultSummary"></p><div id="resultAnswers" class="hub-list"></div><button type="button" id="retryQuiz">Try another practice set</button></div>
+</section>
+<section class="hub-panel" id="panel-library" hidden>
+<div class="hub-section-head"><div><p class="eyebrow">STUDY RESOURCES</p><h2>Digital library</h2><p class="muted">A starter catalogue of openly accessible learning resources. Verify course requirements with your lecturer.</p></div></div>
+<div class="hub-tools"><label class="sr-only" for="librarySearch">Search resources</label><input id="librarySearch" type="search" placeholder="Search title, topic or subject…"><label class="sr-only" for="libraryCategory">Filter by category</label><select id="libraryCategory"><option value="all">All categories</option><option value="study">Study skills</option><option value="digital">Digital skills</option><option value="open">Open learning</option></select></div>
+<div id="libraryList" class="hub-grid two"></div>
+</section>
+<section class="hub-panel" id="panel-forums" hidden>
+<div class="hub-section-head"><div><p class="eyebrow">PEER LEARNING</p><h2>Course discussions</h2><p class="muted">Compose a discussion draft and review it on this device. Shared course forums require backend activation.</p></div></div>
+<div class="hub-grid two">
+<form id="forumForm" class="hub-card"><h3>Start a discussion</h3><label for="forumCourse">Course / subject</label><input id="forumCourse" maxlength="100" placeholder="e.g. Introduction to Computing" required><label for="forumTitle">Discussion title</label><input id="forumTitle" maxlength="140" required><label for="forumBody">Your question or contribution</label><textarea id="forumBody" rows="5" maxlength="2000" required></textarea><button type="submit">Save discussion draft</button><p class="muted small">Do not include private student information or sensitive personal data.</p></form>
+<article class="hub-card"><h3>Discussion guidelines</h3><ul class="hub-guidelines"><li>Keep contributions relevant to the course.</li><li>Respect classmates and different viewpoints.</li><li>Do not share passwords, private records or examination answers.</li><li>Use citations when referring to external material.</li><li>Report harassment or unsafe content to the appropriate staff.</li></ul></article>
+</div><div class="hub-card"><h3>Your discussion drafts</h3><div id="forumList" class="hub-list"></div></div>
+</section>
+<section class="hub-panel" id="panel-support" hidden>
+<div class="hub-section-head"><div><p class="eyebrow">STUDENT SERVICES</p><h2>Student support</h2><p class="muted">Prepare a support request draft. Official requests must be submitted through the authenticated institutional service after backend activation.</p></div></div>
+<div class="hub-grid two">
+<form id="supportForm" class="hub-card"><h3>Prepare a support request</h3><label for="supportCategory">Area of support</label><select id="supportCategory"><option>Academic guidance</option><option>Portal or account access</option><option>Course registration</option><option>Fees and payment evidence</option><option>Library and learning resources</option><option>Accessibility support</option><option>Other student service</option></select><label for="supportSubject">Subject</label><input id="supportSubject" maxlength="120" required><label for="supportDetails">Describe the issue</label><textarea id="supportDetails" rows="5" maxlength="2500" required></textarea><label for="supportContact">Preferred contact email (optional)</label><input id="supportContact" type="email"><button type="submit">Save support draft</button></form>
+<article class="hub-card"><h3>Before you submit</h3><ul class="hub-guidelines"><li>Describe the issue clearly and include relevant dates.</li><li>Never include your password, PIN or full payment-card details.</li><li>Do not attach medical or other sensitive records to this preview.</li><li>For urgent safety matters, contact the appropriate campus authority directly.</li></ul></article>
+</div><div class="hub-card"><h3>Support request drafts</h3><div id="supportList" class="hub-list"></div></div>
+</section>
+<footer class="hub-footer"><p>For official academic records, use the authenticated <a href="student-portal.html">Student Portal</a>. For backend configuration, authorised ICT staff can use the <a href="backend-status.html">Backend Connection Centre</a>.</p></footer>
+</main>
+<script src="assets/js/app.js"></script><script src="assets/js/backend-config.js"></script><script src="assets/js/backend-ready.js"></script><script src="assets/js/learning-hub.js"></script>
+</body></html>
