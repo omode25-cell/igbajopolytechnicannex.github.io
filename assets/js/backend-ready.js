@@ -786,6 +786,9 @@
   async function getExamAttemptQuestions(attemptId) {
     return requireClient().rpc("get_exam_attempt_questions",{p_attempt_id:attemptId});
   }
+  async function saveExamAttemptAnswers(attemptId,answers) {
+    return requireClient().rpc("save_exam_attempt_answers",{p_attempt_id:attemptId,p_answers:answers});
+  }
   async function submitExamAttempt(attemptId,answers) {
     return requireClient().rpc("submit_exam_attempt",{p_attempt_id:attemptId,p_answers:answers});
   }
@@ -992,7 +995,7 @@
     recordAcademicProgression, listAcademicProgression,
     uploadAcademicIssueFile, listAcademicDocumentIssues, updateAcademicDocumentIssue,
     listInstitutionalUsers, listAuditLogs, provisionStaffRole,
-    listMyExamAssessments, startExamAttempt, getExamAttemptQuestions, submitExamAttempt, listMyExamAttempts, updateExamAssessmentStatus,
+    listMyExamAssessments, startExamAttempt, getExamAttemptQuestions, saveExamAttemptAnswers, submitExamAttempt, listMyExamAttempts, updateExamAssessmentStatus,
     listCourseDiscussions, createCourseDiscussion, replyToCourseDiscussion,
     listLibraryResources, createLibraryResource, uploadLibraryResourceFile, deleteLibraryResourceFile, createSignedLibraryResourceUrl,
     listMySupportTickets, createSupportTicket, addSupportTicketMessage, updateSupportTicket,
