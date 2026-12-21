@@ -832,6 +832,12 @@
     if(uploaded.error) throw uploaded.error;
     return {path};
   }
+  async function deleteLibraryResourceFile(path) {
+    if(!path) return;
+    const result=await requireClient().storage.from("institutional-library").remove([path]);
+    if(result.error) throw result.error;
+    return result;
+  }
   async function createSignedLibraryResourceUrl(path) {
     const result=await requireClient().storage.from("institutional-library").createSignedUrl(path,300);
     if(result.error) throw result.error;
@@ -988,7 +994,7 @@
     listInstitutionalUsers, listAuditLogs, provisionStaffRole,
     listMyExamAssessments, startExamAttempt, getExamAttemptQuestions, submitExamAttempt, listMyExamAttempts, updateExamAssessmentStatus,
     listCourseDiscussions, createCourseDiscussion, replyToCourseDiscussion,
-    listLibraryResources, createLibraryResource, uploadLibraryResourceFile, createSignedLibraryResourceUrl,
+    listLibraryResources, createLibraryResource, uploadLibraryResourceFile, deleteLibraryResourceFile, createSignedLibraryResourceUrl,
     listMySupportTickets, createSupportTicket, addSupportTicketMessage, updateSupportTicket,
     getMyCourseContexts, listTeachingExamAssessments, createExamAssessment, addExamQuestion, updateExamQuestion, listExamQuestions, deleteExamQuestion, listAssessmentAttempts,
     updateCourseDiscussion, updateCourseDiscussionReply, updateLibraryResource, listSupportQueue
