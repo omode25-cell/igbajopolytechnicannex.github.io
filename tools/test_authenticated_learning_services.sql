@@ -54,6 +54,13 @@ begin
     raise exception 'Staff-only internal support note policy is missing';
   end if;
 
+  if not exists(select 1 from storage.buckets where id='institutional-library' and public=false and file_size_limit=52428800) then
+    raise exception 'Private institutional library storage bucket is missing or incorrectly public';
+  end if;
+  if not exists(select 1 from pg_policies where schemaname='storage' and tablename='objects' and policyname='library members read private resources') then
+    raise exception 'Private library storage read policy is missing';
+  end if;
+
   select pg_get_functiondef('public.start_exam_attempt(uuid)'::regprocedure) into v_def;
   if position('pg_advisory_xact_lock' in v_def)=0 then
     raise exception 'Examination attempt concurrency lock is missing';
