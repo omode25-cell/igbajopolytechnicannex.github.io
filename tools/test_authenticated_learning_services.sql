@@ -110,6 +110,20 @@ begin
   if not exists(select 1 from storage.buckets where id='institutional-library' and public=false and file_size_limit=52428800) then
     raise exception 'Private institutional library storage bucket is missing or incorrectly public';
   end if;
+
+  if not exists(select 1 from storage.buckets where id='course-assignment-submissions' and public=false and file_size_limit=26214400) then
+    raise exception 'Private assignment submission bucket is missing or incorrectly configured';
+  end if;
+  if not exists(select 1 from pg_policies where schemaname='storage' and tablename='objects' and policyname='students upload enrolled assignment work' and cmd='INSERT')
+     or not exists(select 1 from pg_policies where schemaname='storage' and tablename='objects' and policyname='students and assigned staff read submitted assignment files' and cmd='SELECT') then
+    raise exception 'Assignment storage access policies are missing';
+  end if;
+  if has_function_privilege('anon','public.can_upload_assignment_file(text)','EXECUTE')
+     or not has_function_privilege('authenticated','public.can_upload_assignment_file(text)','EXECUTE')
+     or has_function_privilege('anon','public.can_read_assignment_submission_file(text)','EXECUTE')
+     or not has_function_privilege('authenticated','public.can_read_assignment_submission_file(text)','EXECUTE') then
+    raise exception 'Assignment storage helper permissions are not restricted correctly';
+  end if;
   if not exists(select 1 from pg_policies where schemaname='storage' and tablename='objects' and policyname='library members read private resources') then
     raise exception 'Private library storage read policy is missing';
   end if;
