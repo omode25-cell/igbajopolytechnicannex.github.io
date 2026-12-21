@@ -122,6 +122,14 @@ begin
   ) then
     raise exception 'Assessment publication completeness guard is missing';
   end if;
+
+  if not exists (
+    select 1 from pg_trigger
+    where tgrelid='public.exam_assessments'::regclass
+      and tgname='guard_exam_assessment_delete' and not tgisinternal
+  ) then
+    raise exception 'Published assessment deletion guard is missing';
+  end if;
   if not exists (
     select 1 from pg_policies
     where schemaname='public' and tablename='course_discussion_replies'
