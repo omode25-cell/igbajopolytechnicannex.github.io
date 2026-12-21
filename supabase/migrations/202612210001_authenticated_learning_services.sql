@@ -430,13 +430,19 @@ for each row execute function public.guard_exam_assessment_creator();
 create or replace function public.guard_exam_assessment_publish()
 returns trigger language plpgsql security definer set search_path=public as $fn$
 begin
- if new.status='published' and (tg_op='INSERT' or old.status is distinct from 'published')
+ if tg_op='INSERT' then
+  if new.status='published' then
+   raise exception 'Create assessments as drafts and publish after adding questions';
+  end if;
+  return new;
+ end if;
+ if new.status='published' and old.status is distinct from 'published'
     and not exists(select 1 from public.exam_questions where assessment_id=new.id) then
-   raise exception 'Add at least one question before publishing an assessment';
+  raise exception 'Add at least one question before publishing an assessment';
  end if;
  if old.status='published' and new.status='draft'
     and exists(select 1 from public.exam_attempts where assessment_id=old.id) then
-   raise exception 'An assessment with attempts cannot be returned to draft';
+  raise exception 'An assessment with attempts cannot be returned to draft';
  end if;
  return new;
 end $fn$;
