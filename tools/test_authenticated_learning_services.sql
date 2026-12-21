@@ -47,6 +47,13 @@ begin
     raise exception 'Active-profile and staff-scope helper permissions are not restricted correctly';
   end if;
 
+  if has_function_privilege('anon','public.can_read_institutional_library_object(text)','EXECUTE')
+     or not has_function_privilege('authenticated','public.can_read_institutional_library_object(text)','EXECUTE')
+     or has_function_privilege('anon','public.can_upload_institutional_library_object(text,uuid)','EXECUTE')
+     or not has_function_privilege('authenticated','public.can_upload_institutional_library_object(text,uuid)','EXECUTE') then
+    raise exception 'Private library storage helper permissions are not restricted correctly';
+  end if;
+
   if exists (
     select 1 from pg_policies
     where schemaname='public' and tablename='exam_questions'
