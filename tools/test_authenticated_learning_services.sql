@@ -49,8 +49,7 @@ begin
 
   if has_function_privilege('anon','public.can_read_institutional_library_object(text)','EXECUTE')
      or not has_function_privilege('authenticated','public.can_read_institutional_library_object(text)','EXECUTE')
-     or has_function_privilege('anon','public.can_upload_institutional_library_object(text,uuid)','EXECUTE')
-     or not has_function_privilege('authenticated','public.can_upload_institutional_library_object(text,uuid)','EXECUTE') then
+ then
     raise exception 'Private library storage helper permissions are not restricted correctly';
   end if;
 
@@ -115,6 +114,10 @@ begin
     raise exception 'Private library storage read policy is missing';
   end if;
 
+  if exists(select 1 from pg_policies where schemaname='storage' and tablename='objects' and cmd in ('INSERT','ALL')) then
+    raise exception 'Direct browser storage uploads must remain disabled until a trusted upload service is activated';
+  end if;
+
   if not exists (
     select 1 from pg_trigger
     where tgrelid='public.library_resources'::regclass
@@ -123,13 +126,6 @@ begin
     raise exception 'Library resource attribution guard is missing';
   end if;
 
-  if not exists (
-    select 1 from pg_trigger
-    where tgrelid='storage.objects'::regclass
-      and tgname='guard_institutional_library_storage_upload' and not tgisinternal
-  ) then
-    raise exception 'Institutional library storage upload guard is missing';
-  end if;
 
   select pg_get_functiondef('public.start_exam_attempt(uuid)'::regprocedure) into v_def;
   if position('pg_advisory_xact_lock' in v_def)=0 then
@@ -367,7 +363,6 @@ do $test$
 declare v_ticket uuid; v_probe integer;
 begin
  if not public.is_current_user_library_manager() then raise exception 'CI registrar was not recognised as a library manager'; end if;
- if not public.can_upload_institutional_library_object('30000000-0000-4000-8000-000000000003/ci-test.pdf',auth.uid()) then raise exception 'CI registrar failed private library upload helper'; end if;
  select count(*) into v_probe from public.library_resources;
  raise notice 'Library resource RLS probe: % rows',v_probe;
  select count(*) into v_probe from storage.objects;
@@ -378,8 +373,6 @@ begin
  values(v_ticket,auth.uid(),'CI internal note',true);
  insert into public.library_resources(id,title,description,resource_type,category,external_url,storage_path,visibility,status,uploaded_by)
  values('b0000000-0000-4000-8000-00000000000b','CI Published Library File','Private test file','document','general',null,'30000000-0000-4000-8000-000000000003/ci-test.pdf','institution','draft',auth.uid());
- insert into storage.objects(bucket_id,name,owner_id)
- values('institutional-library','30000000-0000-4000-8000-000000000003/ci-test.pdf',auth.uid());
  update public.library_resources set status='published' where id='b0000000-0000-4000-8000-00000000000b';
  insert into public.library_resources(id,title,description,resource_type,category,visibility,status,uploaded_by)
  values('c0000000-0000-4000-8000-00000000000c','CI Staff Only Resource','Not for students','link','general','staff','published',auth.uid());
@@ -389,6 +382,8 @@ begin
 end $test$;
 
 reset role;
+insert into storage.objects(bucket_id,name,owner_id)
+values('institutional-library','30000000-0000-4000-8000-000000000003/ci-test.pdf','30000000-0000-4000-8000-000000000003');
 set local role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
 do $test$
@@ -408,13 +403,6 @@ begin
  if (select count(*) from public.student_support_messages where ticket_id=v_ticket and internal_note)<>0 then
   raise exception 'Student can read staff-only internal support notes';
  end if;
- v_blocked:=false;
- begin
-  insert into storage.objects(bucket_id,name,owner_id)
-  values('institutional-library','10000000-0000-4000-8000-000000000001/forbidden.pdf',auth.uid());
- exception when others then v_blocked:=true;
- end;
- if not v_blocked then raise exception 'Student was able to upload a private institutional library file'; end if;
  if (select count(*) from public.course_discussions where id='f0000000-0000-4000-8000-00000000000f')<>0
     or (select count(*) from public.course_discussion_replies where id='f1000000-0000-4000-8000-000000000010')<>0 then
   raise exception 'Student can read a hidden discussion thread or reply';
