@@ -1,5 +1,6 @@
 const fs=require("node:fs");
 const assert=require("node:assert/strict");
+const vm=require("node:vm");
 const html=fs.readFileSync("authenticated-learning-services.html","utf8");
 const js=fs.readFileSync("assets/js/auth-learning.js","utf8");
 const adapter=fs.readFileSync("assets/js/backend-ready.js","utf8");
@@ -17,6 +18,12 @@ const exported=new Set(exportBlock.match(/\b[A-Za-z_]\w*\b/g)||[]);
 const usedMethods=new Set([...js.matchAll(/IgbajoBackend\.([A-Za-z_]\w*)/g)].map(m=>m[1]));
 const missingMethods=[...usedMethods].filter(name=>!exported.has(name));
 assert.deepEqual(missingMethods,[],"all interface calls must map to exported backend methods");
+for (const [filename,source] of [["student-portal.html",studentPortal],["lecturer-workspace.html",lecturerWorkspace]]) {
+ const inline=[...source.matchAll(/<script\\b(?![^>]*\\bsrc=)[^>]*>([\\s\\S]*?)<\\/script>/gi)];
+ assert.ok(inline.length>0,filename+" contains an inline application script");
+ for(const match of inline) new vm.Script(match[1],{filename});
+}
+process.stdout.write("PASS inline student and lecturer workspace JavaScript syntax\\n");
 const checks=[
  ["native hidden attributes are toggled correctly",js.includes("node.hidden=!on")],
  ["authenticated sessions are restored",js.includes("session.data?.session")&&js.includes("activateWorkspace()")],
