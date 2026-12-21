@@ -450,6 +450,14 @@ begin
  if exists(select 1 from public.exam_attempts where assessment_id=v_assessment) then
    raise exception 'Questions cannot change after an examination attempt has started';
  end if;
+ if tg_op='INSERT' then
+  if (select count(*) from public.exam_questions where assessment_id=v_assessment)>=200 then
+   raise exception 'An assessment cannot contain more than 200 questions';
+  end if;
+  if new.sort_order=0 then
+   select coalesce(max(sort_order)+1,0) into new.sort_order from public.exam_questions where assessment_id=v_assessment;
+  end if;
+ end if;
  if tg_op='DELETE' then return old; end if;
  return new;
 end $fn$
