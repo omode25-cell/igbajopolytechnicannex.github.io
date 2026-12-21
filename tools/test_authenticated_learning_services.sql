@@ -86,6 +86,14 @@ begin
     raise exception 'Private library storage read policy is missing';
   end if;
 
+  if not exists (
+    select 1 from pg_trigger
+    where tgrelid='public.library_resources'::regclass
+      and tgname='guard_library_resource_owner' and not tgisinternal
+  ) then
+    raise exception 'Library resource attribution guard is missing';
+  end if;
+
   select pg_get_functiondef('public.start_exam_attempt(uuid)'::regprocedure) into v_def;
   if position('pg_advisory_xact_lock' in v_def)=0 then
     raise exception 'Examination attempt concurrency lock is missing';
