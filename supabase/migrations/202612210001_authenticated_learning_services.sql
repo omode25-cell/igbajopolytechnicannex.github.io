@@ -427,7 +427,7 @@ for each row execute function public.guard_support_ticket_insert();
 create or replace function public.is_active_institutional_user()
 returns boolean language sql stable security definer set search_path=public
 as $fn$
- select public.is_active_institutional_user()
+ select exists(select 1 from public.profiles p where p.id=auth.uid() and p.is_active=true)
 $fn$;
 create or replace function public.is_current_user_support_staff()
 returns boolean language sql stable security definer set search_path=public
