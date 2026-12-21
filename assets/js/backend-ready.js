@@ -830,6 +830,31 @@
     return requireClient().from("student_support_tickets").update({status,priority,assigned_to:assignedTo||null,resolution_note:resolutionNote||null}).eq("id",ticketId).select().single();
   }
 
+  async function listTeachingExamAssessments(courseId) {
+    let query=requireClient().from("exam_assessments").select("id,course_id,session_id,title,instructions,duration_minutes,available_from,available_until,attempt_limit,pass_mark,status,courses(code,title)").order("created_at",{ascending:false});
+    if(courseId) query=query.eq("course_id",courseId);
+    return query;
+  }
+  async function createExamAssessment({courseId,sessionId,title,instructions,durationMinutes,availableFrom,availableUntil,attemptLimit,passMark,status}) {
+    const {data:{user},error}=await requireClient().auth.getUser(); if(error) throw error; if(!user) throw new Error("Sign in first.");
+    return requireClient().from("exam_assessments").insert({course_id:courseId,session_id:sessionId,title:title.trim(),instructions:(instructions||"").trim(),duration_minutes:Number(durationMinutes)||30,available_from:availableFrom||null,available_until:availableUntil||null,attempt_limit:Number(attemptLimit)||1,pass_mark:Number(passMark)||40,status:status||"draft",created_by:user.id}).select().single();
+  }
+  async function addExamQuestion({assessmentId,prompt,options,correctOption,explanation,points,sortOrder}) {
+    return requireClient().from("exam_questions").insert({assessment_id:assessmentId,prompt:prompt.trim(),options,correct_option:Number(correctOption),explanation:(explanation||"").trim(),points:Number(points)||1,sort_order:Number(sortOrder)||0}).select("id,assessment_id,prompt,options,explanation,points,sort_order").single();
+  }
+  async function listAssessmentAttempts(assessmentId) {
+    return requireClient().from("exam_attempts").select("id,student_id,started_at,expires_at,submitted_at,status,score,total_points,student_records(matric_number,profiles(full_name))").eq("assessment_id",assessmentId).order("created_at",{ascending:false});
+  }
+  async function updateCourseDiscussion({discussionId,status}) {
+    return requireClient().from("course_discussions").update({status}).eq("id",discussionId).select().single();
+  }
+  async function updateLibraryResource({resourceId,status,visibility}) {
+    return requireClient().from("library_resources").update({status,visibility}).eq("id",resourceId).select().single();
+  }
+  async function listSupportQueue() {
+    return requireClient().from("student_support_tickets").select("id,ticket_number,requester_id,category,subject,description,status,priority,assigned_to,resolution_note,created_at,updated_at,student_support_messages(id,author_id,body,internal_note,created_at)").order("created_at",{ascending:false});
+  }
+
   async function readiness() {
     const result = {
       configured: state.configured, sdkLoaded: state.sdkLoaded, authenticated: false,
@@ -897,6 +922,8 @@
     listMyExamAssessments, startExamAttempt, getExamAttemptQuestions, submitExamAttempt, listMyExamAttempts,
     listCourseDiscussions, createCourseDiscussion, replyToCourseDiscussion,
     listLibraryResources, createLibraryResource,
-    listMySupportTickets, createSupportTicket, addSupportTicketMessage, updateSupportTicket
+    listMySupportTickets, createSupportTicket, addSupportTicketMessage, updateSupportTicket,
+    listTeachingExamAssessments, createExamAssessment, addExamQuestion, listAssessmentAttempts,
+    updateCourseDiscussion, updateLibraryResource, listSupportQueue
   });
 })();
