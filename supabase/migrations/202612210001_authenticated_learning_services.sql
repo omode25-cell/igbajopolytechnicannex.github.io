@@ -451,50 +451,17 @@ as $fn$
   )
  )
 $fn$;
-create or replace function public.can_upload_institutional_library_object(p_path text,p_owner uuid)
-returns boolean language sql stable security definer set search_path=public
-set row_security=off
-as $fn$
- select p_owner=auth.uid()
-  and split_part(p_path,'/',1)=auth.uid()::text
-  and exists(
-   select 1 from public.profiles p where p.id=auth.uid() and p.is_active=true
-    and p.role=any(array['lecturer','registrar','ict_admin','super_admin']::public.app_role[])
-  )
-$fn$;
+
 revoke all on function public.can_read_institutional_library_object(text) from public, anon;
-revoke all on function public.can_upload_institutional_library_object(text,uuid) from public, anon;
 grant execute on function public.can_read_institutional_library_object(text) to authenticated;
-grant execute on function public.can_upload_institutional_library_object(text,uuid) to authenticated;
 
 create policy "library members read private resources" on storage.objects
 for select to authenticated using (
  bucket_id='institutional-library' and public.can_read_institutional_library_object(name)
 );
 drop policy if exists "library managers upload private resources" on storage.objects;
-create or replace function public.guard_institutional_library_storage_upload()
-returns trigger language plpgsql security definer set search_path=public
-set row_security=off
-as $fn$
-begin
- if new.bucket_id='institutional-library'
-    and not public.can_upload_institutional_library_object(new.name,new.owner_id) then
-  raise exception 'Only active library managers may upload institutional resources to their own storage folder';
- end if;
- return new;
-end $fn$;
-drop trigger if exists guard_institutional_library_storage_upload on storage.objects;
-create trigger guard_institutional_library_storage_upload before insert on storage.objects
-for each row execute function public.guard_institutional_library_storage_upload();
-revoke all on function public.guard_institutional_library_storage_upload() from public, anon;
-grant execute on function public.guard_institutional_library_storage_upload() to authenticated;
+-- Private storage objects are provisioned by an institution-controlled service, not direct browser INSERTs.
 
-create policy "library managers upload private resources" on storage.objects
-for insert to authenticated with check (
- bucket_id='institutional-library'
- and owner_id=auth.uid()
- and (storage.foldername(name))[1]=auth.uid()::text
-);
 drop policy if exists "library managers delete private resources" on storage.objects;
 create policy "library managers delete private resources" on storage.objects
 for delete to authenticated using (
