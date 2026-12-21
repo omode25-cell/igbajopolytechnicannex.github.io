@@ -36,11 +36,11 @@ Use an institution-approved account for staff and enrolled students. Do not shar
 4. Review course enrolments, timetable, published learning materials and assignments.
 5. Submit one written response and/or one private attachment (PDF, Office document, text, JPEG or PNG) before the lecturer's deadline. The upload is limited to 25 MB; the server checks course enrolment and the due date.
 6. Return to the Student Portal to see the submission time, mark and lecturer feedback when marking is complete. You can securely reopen your submitted attachment.
-6. Check attendance records and request corrections through the appropriate process.
-7. View results only after the institutional approval workflow is complete.
-8. Submit Registry requests for deferment, resumption, reinstatement, withdrawal, clearance or programme changes.
-9. Request transcripts, certificates or verification through the official student service workflow.
-10. Track fee assessments and payment references; payment evidence must be reconciled by Bursary. The website does not itself confirm bank settlement.
+7. Check attendance records and request corrections through the appropriate process.
+8. View results only after the institutional approval workflow is complete.
+9. Submit Registry requests for deferment, resumption, reinstatement, withdrawal, clearance or programme changes.
+10. Request transcripts, certificates or verification through the official student service workflow.
+11. Track fee assessments and payment references; payment evidence must be reconciled by Bursary. The website does not itself confirm bank settlement.
 
 ## 4. Learning Hub
 
