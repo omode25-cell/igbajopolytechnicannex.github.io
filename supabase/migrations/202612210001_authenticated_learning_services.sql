@@ -151,11 +151,18 @@ create policy "enrolled course members read discussions" on public.course_discus
 for select to authenticated using ((status='published' and public.is_enrolled_student(course_id,session_id)) or public.is_assigned_lecturer(course_id,session_id) or public.has_any_role(array['registrar','super_admin']::public.app_role[]));
 create policy "enrolled students and lecturers create discussions" on public.course_discussions
 for insert to authenticated with check (author_id=auth.uid() and (public.is_enrolled_student(course_id,session_id) or public.is_assigned_lecturer(course_id,session_id)));
-create policy "authors and teaching staff update discussions" on public.course_discussions
-for update to authenticated using (author_id=auth.uid() or public.is_assigned_lecturer(course_id,session_id) or public.has_any_role(array['registrar','super_admin']::public.app_role[]))
-with check (author_id=auth.uid() or public.is_assigned_lecturer(course_id,session_id) or public.has_any_role(array['registrar','super_admin']::public.app_role[]));
-create policy "course members read replies" on public.course_discussion_replies
-for select to authenticated using (exists(select 1 from public.course_discussions d where d.id=discussion_id and ((d.status='published' and public.is_enrolled_student(d.course_id,d.session_id)) or public.is_assigned_lecturer(d.course_id,d.session_id) or public.has_any_role(array['registrar','super_admin']::public.app_role[]))));
+drop policy if exists "authors and teaching staff update discussions" on public.course_discussions;
+create policy "authors edit own course discussions" on public.course_discussions
+for update to authenticated using (author_id=auth.uid() and public.is_enrolled_student(course_id,session_id))
+with check (author_id=auth.uid() and public.is_enrolled_student(course_id,session_id));
+create policy "teaching staff moderate course discussions" on public.course_discussions
+for update to authenticated using (public.is_assigned_lecturer(course_id,session_id) or public.has_any_role(array['registrar','super_admin']::public.app_role[]))
+with check (public.is_assigned_lecturer(course_id,session_id) or public.has_any_role(array['registrar','super_admin']::public.app_role[]));
+create policy "course members read published replies" on public.course_discussion_replies
+for select to authenticated using (
+ status='published' and exists(select 1 from public.course_discussions d where d.id=discussion_id and ((d.status='published' and public.is_enrolled_student(d.course_id,d.session_id)) or public.is_assigned_lecturer(d.course_id,d.session_id) or public.has_any_role(array['registrar','super_admin']::public.app_role[])))
+ or status<>'published' and (public.has_any_role(array['registrar','super_admin']::public.app_role[]) or exists(select 1 from public.course_discussions d where d.id=discussion_id and public.is_assigned_lecturer(d.course_id,d.session_id)))
+);
 create policy "course members reply" on public.course_discussion_replies
 for insert to authenticated with check (author_id=auth.uid() and exists(select 1 from public.course_discussions d where d.id=discussion_id and d.status='published' and (public.is_enrolled_student(d.course_id,d.session_id) or public.is_assigned_lecturer(d.course_id,d.session_id))));
 create table if not exists public.library_resources (
@@ -244,6 +251,22 @@ drop trigger if exists library_resources_updated_at on public.library_resources;
 create trigger library_resources_updated_at before update on public.library_resources for each row execute function public.set_updated_at();
 drop trigger if exists student_support_tickets_updated_at on public.student_support_tickets;
 create trigger student_support_tickets_updated_at before update on public.student_support_tickets for each row execute function public.set_updated_at();
+
+-- Keep discussion ownership and course scope immutable for ordinary authors.
+create or replace function public.guard_course_discussion_update()
+returns trigger language plpgsql security definer set search_path=public as $
+begin
+ if old.author_id=auth.uid() and not public.has_any_role(array['lecturer','registrar','super_admin']::public.app_role[]) then
+   if new.author_id is distinct from old.author_id or new.course_id is distinct from old.course_id
+      or new.session_id is distinct from old.session_id or new.status is distinct from old.status then
+     raise exception 'Authors may edit discussion text but cannot move, reassign or moderate a thread';
+   end if;
+ end if;
+ return new;
+end $;
+drop trigger if exists guard_course_discussion_update on public.course_discussions;
+create trigger guard_course_discussion_update before update on public.course_discussions
+for each row execute function public.guard_course_discussion_update();
 
 -- Prevent students from changing workflow state or assigning support cases to themselves.
 create or replace function public.guard_support_ticket_update()
