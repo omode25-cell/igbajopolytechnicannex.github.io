@@ -1,5 +1,5 @@
 (()=>{"use strict";
-const $=id=>document.getElementById(id),show=(id,on)=>$(id).classList.toggle("hidden",!on),say=(id,s)=>$(id).textContent=s;
+const $=id=>document.getElementById(id),show=(id,on)=>{const node=$(id);node.hidden=!on;node.classList.toggle("hidden",!on);},say=(id,s)=>$(id).textContent=s;
 let role="",courses=[],attemptId=null,questions=[],attemptTimer=null,answerSaveTimer=null,assessmentRows=[],editingQuestionId=null,supportQueueRows=[];
 const staffRoles=["admissions_officer","registrar","bursar","ict_admin","super_admin"];
 const student=()=>role==="student",lecturer=()=>role==="lecturer"||role==="super_admin",support=()=>staffRoles.includes(role),moderator=()=>lecturer()||["registrar"].includes(role),libraryManager=()=>["lecturer","registrar","ict_admin","super_admin"].includes(role);
