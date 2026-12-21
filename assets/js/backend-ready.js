@@ -815,7 +815,7 @@
     if(courseId) query=query.eq("course_id",courseId);
     if(category) query=query.eq("category",category);
     if(queryText) {
-      const term=String(queryText).trim().replace(/[,%_()]/g," ").slice(0,80);
+      const term=String(queryText).trim().replace(/[,%_()"]/g," ").slice(0,80);
       if(term) query=query.or("title.ilike.%"+term+"%,description.ilike.%"+term+"%,category.ilike.%"+term+"%");
     }
     const start=Math.max(0,Number(offset)||0),size=Math.min(Math.max(Number(limit)||50,1),100);
