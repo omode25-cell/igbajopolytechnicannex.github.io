@@ -23,9 +23,9 @@ drop policy if exists "students upload enrolled assignment work" on storage.obje
 create policy "students upload enrolled assignment work"
 on storage.objects for insert to authenticated
 with check (
- bucket_id='course-assignment-submissions'
- and (storage.foldername(name))[1]=auth.uid()::text
- and exists (
+ case when bucket_id='course-assignment-submissions' then
+  (storage.foldername(name))[1]=auth.uid()::text
+  and exists (
   select 1
   from public.student_records s
   join public.profiles p on p.id=s.user_id and p.is_active=true
@@ -37,35 +37,38 @@ with check (
     and s.academic_status='active'
     and public.is_enrolled_student(a.course_id,a.session_id)
  )
+ else false end
 );
 
 drop policy if exists "students remove unlinked assignment upload" on storage.objects;
 create policy "students remove unlinked assignment upload"
 on storage.objects for delete to authenticated
 using (
- bucket_id='course-assignment-submissions'
- and (storage.foldername(name))[1]=auth.uid()::text
- and not exists (
-  select 1 from public.assignment_submissions sub where sub.storage_path=name
- )
+ case when bucket_id='course-assignment-submissions' then
+  (storage.foldername(name))[1]=auth.uid()::text
+  and not exists (
+   select 1 from public.assignment_submissions sub where sub.storage_path=name
+  )
+ else false end
 );
 
 drop policy if exists "students and assigned staff read submitted assignment files" on storage.objects;
 create policy "students and assigned staff read submitted assignment files"
 on storage.objects for select to authenticated
 using (
- bucket_id='course-assignment-submissions'
- and exists (
-  select 1
-  from public.assignment_submissions sub
-  join public.course_assignments a on a.id=sub.assignment_id
-  join public.student_records s on s.id=sub.student_id
-  where sub.storage_path=name
-   and (
-    s.user_id=auth.uid()
-    or public.is_assigned_lecturer(a.course_id,a.session_id)
-    or public.has_any_role(array['registrar','super_admin']::public.app_role[])
-   )
- )
+ case when bucket_id='course-assignment-submissions' then
+  exists (
+   select 1
+   from public.assignment_submissions sub
+   join public.course_assignments a on a.id=sub.assignment_id
+   join public.student_records s on s.id=sub.student_id
+   where sub.storage_path=name
+    and (
+     s.user_id=auth.uid()
+     or public.is_assigned_lecturer(a.course_id,a.session_id)
+     or public.has_any_role(array['registrar','super_admin']::public.app_role[])
+    )
+  )
+ else false end
 );
 
