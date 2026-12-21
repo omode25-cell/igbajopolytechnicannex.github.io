@@ -418,7 +418,7 @@ for each row execute function public.guard_exam_assessment_creator();
 create or replace function public.guard_exam_assessment_publish()
 returns trigger language plpgsql security definer set search_path=public as $fn$
 begin
- if new.status='published' and old.status is distinct from 'published'
+ if new.status='published' and (tg_op='INSERT' or old.status is distinct from 'published')
     and not exists(select 1 from public.exam_questions where assessment_id=new.id) then
    raise exception 'Add at least one question before publishing an assessment';
  end if;
@@ -430,7 +430,7 @@ begin
 end $fn$;
 
 drop trigger if exists guard_exam_assessment_publish on public.exam_assessments;
-create trigger guard_exam_assessment_publish before update of status on public.exam_assessments
+create trigger guard_exam_assessment_publish before insert or update of status on public.exam_assessments
 for each row execute function public.guard_exam_assessment_publish();
 
 -- Freeze question content once an assessment is published or has any attempt.
