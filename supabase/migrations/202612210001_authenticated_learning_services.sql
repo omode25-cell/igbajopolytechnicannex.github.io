@@ -80,11 +80,41 @@ for delete to authenticated using (public.is_assigned_lecturer(course_id,session
 create policy "teaching staff manage exam questions" on public.exam_questions
 for all to authenticated using (exists(select 1 from public.exam_assessments a where a.id=assessment_id and (public.is_assigned_lecturer(a.course_id,a.session_id) or public.has_any_role(array['registrar','super_admin']::public.app_role[]))))
 with check (exists(select 1 from public.exam_assessments a where a.id=assessment_id and (public.is_assigned_lecturer(a.course_id,a.session_id) or public.has_any_role(array['registrar','super_admin']::public.app_role[]))));
-create policy "students read own exam attempts" on public.exam_attempts
-for select to authenticated using (exists(select 1 from public.student_records s where s.id=student_id and s.user_id=auth.uid()) or public.has_any_role(array['lecturer','registrar','super_admin']::public.app_role[]));
+create or replace function public.is_current_user_student_record(p_student_id uuid)
+returns boolean language sql stable security definer set search_path=public
+as $fn$
+ select exists(select 1 from public.student_records s where s.id=p_student_id and s.user_id=auth.uid())
+$fn$;
+create or replace function public.is_assigned_lecturer_for_assessment(p_assessment_id uuid)
+returns boolean language sql stable security definer set search_path=public
+as $fn$
+ select exists(select 1 from public.exam_assessments e where e.id=p_assessment_id and public.is_assigned_lecturer(e.course_id,e.session_id))
+$fn$;
+create or replace function public.is_assigned_lecturer_for_exam_attempt(p_attempt_id uuid)
+returns boolean language sql stable security definer set search_path=public
+as $fn$
+ select exists(
+  select 1 from public.exam_attempts x join public.exam_assessments e on e.id=x.assessment_id
+  where x.id=p_attempt_id and public.is_assigned_lecturer(e.course_id,e.session_id)
+ )
+$fn$;
+revoke all on function public.is_current_user_student_record(uuid) from public, anon;
+revoke all on function public.is_assigned_lecturer_for_assessment(uuid) from public, anon;
+revoke all on function public.is_assigned_lecturer_for_exam_attempt(uuid) from public, anon;
+grant execute on function public.is_current_user_student_record(uuid) to authenticated;
+grant execute on function public.is_assigned_lecturer_for_assessment(uuid) to authenticated;
+grant execute on function public.is_assigned_lecturer_for_exam_attempt(uuid) to authenticated;
+
+drop policy if exists "students read own exam attempts" on public.exam_attempts;
+create policy "students and assigned staff read exam attempts" on public.exam_attempts
+for select to authenticated using (
+ public.is_current_user_student_record(student_id)
+ or public.is_assigned_lecturer_for_assessment(assessment_id)
+ or public.has_any_role(array['registrar','super_admin']::public.app_role[])
+);
 create policy "assigned staff read exam responses" on public.exam_responses
 for select to authenticated using (
- exists(select 1 from public.exam_attempts x join public.exam_assessments a on a.id=x.assessment_id where x.id=attempt_id and public.is_assigned_lecturer(a.course_id,a.session_id))
+ public.is_assigned_lecturer_for_exam_attempt(attempt_id)
  or public.has_any_role(array['registrar','super_admin']::public.app_role[])
 );
 -- Students cannot directly select exam_questions: answer keys remain private.
