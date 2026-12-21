@@ -21,6 +21,7 @@ const checks=[
  ["lecturers create draft assessments first",js.includes('status:"draft"')],
  ["assessment publication is explicit",js.includes('updateExamAssessmentStatus(id,"published")')],
  ["question edits and deletes are supported",js.includes("updateExamQuestion")&&js.includes("deleteExamQuestion")],
+ ["lecturers can review individual submitted answers",js.includes("listExamAttemptResponses")&&js.includes("reviewAttemptAnswers")],
  ["discussion threads and replies can be moderated",js.includes("updateCourseDiscussionReply")&&js.includes("updateCourseDiscussion")],
  ["library documents use private storage",js.includes("uploadLibraryResourceFile")&&js.includes("createSignedLibraryResourceUrl")],
  ["support tickets can be assigned to the current staff member",js.includes('assignedTo:"self"')],
