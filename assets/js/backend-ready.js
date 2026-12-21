@@ -890,7 +890,7 @@
   }
   async function createExamAssessment({courseId,sessionId,title,instructions,durationMinutes,availableFrom,availableUntil,attemptLimit,passMark,status}) {
     const {data:{user},error}=await requireClient().auth.getUser(); if(error) throw error; if(!user) throw new Error("Sign in first.");
-    return requireClient().from("exam_assessments").insert({course_id:courseId,session_id:sessionId,title:title.trim(),instructions:(instructions||"").trim(),duration_minutes:Number(durationMinutes)||30,available_from:availableFrom||null,available_until:availableUntil||null,attempt_limit:Number(attemptLimit)||1,pass_mark:Number(passMark)||40,status:status||"draft",created_by:user.id}).select().single();
+    return requireClient().from("exam_assessments").insert({course_id:courseId,session_id:sessionId,title:title.trim(),instructions:(instructions||"").trim(),duration_minutes:Number(durationMinutes)||30,available_from:availableFrom||null,available_until:availableUntil||null,attempt_limit:Number(attemptLimit)||1,pass_mark:passMark===undefined||passMark===null||passMark===""?40:Number(passMark),status:status||"draft",created_by:user.id}).select().single();
   }
   async function updateExamAssessmentStatus(assessmentId,status) {
     if(!["draft","published","closed"].includes(status)) throw new Error("Invalid assessment status.");
