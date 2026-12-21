@@ -54,6 +54,13 @@ begin
     raise exception 'Private library storage helper permissions are not restricted correctly';
   end if;
 
+  if has_function_privilege('anon','public.is_current_user_student_records_staff()','EXECUTE')
+     or not has_function_privilege('authenticated','public.is_current_user_student_records_staff()','EXECUTE')
+     or has_function_privilege('anon','public.is_current_user_registry_admin()','EXECUTE')
+     or not has_function_privilege('authenticated','public.is_current_user_registry_admin()','EXECUTE') then
+    raise exception 'Student-record RLS helper permissions are not restricted correctly';
+  end if;
+
   if exists (
     select 1 from pg_policies
     where schemaname='public' and tablename='exam_questions'
