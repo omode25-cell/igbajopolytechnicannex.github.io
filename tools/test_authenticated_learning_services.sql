@@ -400,6 +400,13 @@ begin
  if (select count(*) from public.student_support_messages where ticket_id=v_ticket and internal_note)<>0 then
   raise exception 'Student can read staff-only internal support notes';
  end if;
+ v_blocked:=false;
+ begin
+  insert into storage.objects(bucket_id,name,owner_id)
+  values('institutional-library','10000000-0000-4000-8000-000000000001/forbidden.pdf',auth.uid());
+ exception when others then v_blocked:=true;
+ end;
+ if not v_blocked then raise exception 'Student was able to upload a private institutional library file'; end if;
  if (select count(*) from public.course_discussions where id='f0000000-0000-4000-8000-00000000000f')<>0
     or (select count(*) from public.course_discussion_replies where id='f1000000-0000-4000-8000-000000000010')<>0 then
   raise exception 'Student can read a hidden discussion thread or reply';
