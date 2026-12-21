@@ -829,26 +829,6 @@
     const start=Math.max(0,Number(offset)||0),size=Math.min(Math.max(Number(limit)||50,1),100);
     return query.range(start,start+size-1);
   }
-  async function uploadLibraryResourceFile(file) {
-    const client=requireClient();
-    const {data:{user},error}=await client.auth.getUser();
-    if(error) throw error;
-    if(!user) throw new Error("Sign in before uploading a library resource.");
-    const allowed=["application/pdf","application/msword","application/vnd.openxmlformats-officedocument.wordprocessingml.document","application/vnd.ms-powerpoint","application/vnd.openxmlformats-officedocument.presentationml.presentation"];
-    if(!(file instanceof File)||!allowed.includes(file.type)) throw new Error("Choose a PDF, DOC or PowerPoint document.");
-    if(file.size>50*1024*1024) throw new Error("Library documents must be 50 MB or smaller.");
-    const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
-    const path=user.id+"/"+crypto.randomUUID()+"-"+safeName;
-    const uploaded=await client.storage.from("institutional-library").upload(path,file,{upsert:false,contentType:file.type});
-    if(uploaded.error) throw uploaded.error;
-    return {path};
-  }
-  async function deleteLibraryResourceFile(path) {
-    if(!path) return;
-    const result=await requireClient().storage.from("institutional-library").remove([path]);
-    if(result.error) throw result.error;
-    return result;
-  }
   async function createSignedLibraryResourceUrl(path) {
     const result=await requireClient().storage.from("institutional-library").createSignedUrl(path,300);
     if(result.error) throw result.error;
@@ -1010,7 +990,7 @@
     listInstitutionalUsers, listAuditLogs, provisionStaffRole,
     listMyExamAssessments, startExamAttempt, getExamAttemptQuestions, saveExamAttemptAnswers, submitExamAttempt, listMyExamAttempts, updateExamAssessmentStatus,
     listCourseDiscussions, createCourseDiscussion, replyToCourseDiscussion,
-    listLibraryResources, createLibraryResource, uploadLibraryResourceFile, deleteLibraryResourceFile, createSignedLibraryResourceUrl,
+    listLibraryResources, createLibraryResource, createSignedLibraryResourceUrl,
     listMySupportTickets, createSupportTicket, addSupportTicketMessage, updateSupportTicket,
     getMyCourseContexts, getCurrentAcademicSession, listInstitutionalCourses, listTeachingExamAssessments, createExamAssessment, addExamQuestion, updateExamQuestion, listExamQuestions, deleteExamQuestion, listAssessmentAttempts, listExamAttemptResponses,
     updateCourseDiscussion, updateCourseDiscussionReply, updateLibraryResource, listSupportQueue
