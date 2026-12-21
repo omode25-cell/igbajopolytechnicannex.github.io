@@ -173,6 +173,12 @@ for select to authenticated using (
 );
 create policy "course members reply" on public.course_discussion_replies
 for insert to authenticated with check (author_id=auth.uid() and exists(select 1 from public.course_discussions d where d.id=discussion_id and d.status='published' and (public.is_enrolled_student(d.course_id,d.session_id) or public.is_assigned_lecturer(d.course_id,d.session_id))));
+create policy "teaching staff moderate discussion replies" on public.course_discussion_replies
+for update to authenticated using (
+ exists(select 1 from public.course_discussions d where d.id=discussion_id and (public.is_assigned_lecturer(d.course_id,d.session_id) or public.has_any_role(array['registrar','super_admin']::public.app_role[])))
+) with check (
+ exists(select 1 from public.course_discussions d where d.id=discussion_id and (public.is_assigned_lecturer(d.course_id,d.session_id) or public.has_any_role(array['registrar','super_admin']::public.app_role[])))
+);
 create table if not exists public.library_resources (
   id uuid primary key default gen_random_uuid(),
   title text not null check(length(trim(title)) between 3 and 200),
