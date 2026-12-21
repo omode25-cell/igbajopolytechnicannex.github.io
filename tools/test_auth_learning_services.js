@@ -34,6 +34,8 @@ const checks=[
  ["discussion threads and replies can be moderated",js.includes("updateCourseDiscussionReply")&&js.includes("updateCourseDiscussion")],
  ["library files remain private and browser uploads are gated",js.includes("createSignedLibraryResourceUrl")&&!js.includes("uploadLibraryResourceFile")&&!html.includes("alsResourceFile")],
  ["support tickets can be assigned to the current staff member",js.includes('assignedTo:"self"')],
+ ["support queue search is filtered by the database",adapter.includes("queryText")&&adapter.includes("ticket_number.ilike")&&js.includes('queryText:$("alsQueueSearch").value')],
+ ["support queue loads additional server-paginated results",js.includes("supportQueueOffset")&&js.includes("loadQueue(false)")&&html.includes("alsQueueLoadMore")],
  ["internal ticket notes are explicitly labelled",js.includes("Internal staff note")]
 ];
 for(const [name,ok] of checks){assert.ok(ok,name);process.stdout.write("PASS "+name+"\n");}
