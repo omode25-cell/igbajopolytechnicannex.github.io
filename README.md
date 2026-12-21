@@ -44,3 +44,12 @@ The visual direction is informed by published international university design-sy
 
 ## GitHub Pages
 The repository root is the published site. In GitHub Settings → Pages, choose **GitHub Actions** as the source. Deployment workflow: `.github/workflows/deploy-pages.yml`.
+
+
+## Learning Hub and Digital Campus Handbook
+
+The deployed `learning-hub.html` adds browser-preview practice quizzes with answer explanations, a searchable starter resource catalogue and bookmarks, course discussion drafts, and student-support request drafts. Preview data is stored in the current browser only and is not shared with staff or other students. These tools do not constitute official examinations, institutional forum posts, or submitted support tickets until the approved Supabase backend modules are activated.
+
+The `digital-campus-handbook.html` route and `DIGITAL_CAMPUS_HANDBOOK.md` document explain applicant, student, lecturer, Registry, Bursary and ICT workflows, security practices and production activation gates.
+
+A GitHub Actions workflow packages the current repository source into a downloadable ZIP artifact named `igbajo-digital-campus-source` after each push to `main` (and can also be run manually). It excludes local secret environment files.
