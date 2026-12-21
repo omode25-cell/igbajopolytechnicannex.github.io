@@ -4,6 +4,8 @@ const html=fs.readFileSync("authenticated-learning-services.html","utf8");
 const js=fs.readFileSync("assets/js/auth-learning.js","utf8");
 const adapter=fs.readFileSync("assets/js/backend-ready.js","utf8");
 const migration=fs.readFileSync("supabase/migrations/202612210001_authenticated_learning_services.sql","utf8");
+const progressMigration=fs.readFileSync("supabase/migrations/202612210002_course_learning_progress.sql","utf8");
+const studentPortal=fs.readFileSync("student-portal.html","utf8");
 const ids=new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]));
 const usedIds=new Set([...js.matchAll(/\$\("([^"]+)"\)/g)].map(m=>m[1]));
 const missingIds=[...usedIds].filter(id=>!ids.has(id));
@@ -36,7 +38,11 @@ const checks=[
  ["support tickets can be assigned to the current staff member",js.includes('assignedTo:"self"')],
  ["support queue search is filtered by the database",adapter.includes("queryText")&&adapter.includes("ticket_number.ilike")&&js.includes('queryText:$("alsQueueSearch").value')],
  ["support queue loads additional server-paginated results",js.includes("supportQueueOffset")&&js.includes("loadQueue(false)")&&html.includes("alsQueueLoadMore")],
- ["internal ticket notes are explicitly labelled",js.includes("Internal staff note")]
+ ["internal ticket notes are explicitly labelled",js.includes("Internal staff note")],
+ ["course learning progress is stored in a dedicated RLS table",progressMigration.includes("course_learning_progress")&&progressMigration.includes("enable row level security")],
+ ["lesson completion is validated by the server against active enrolment",progressMigration.includes("is_enrolled_student(v_course,v_session)")&&progressMigration.includes("is_published")],
+ ["students can see and update lesson completion in the portal",studentPortal.includes("renderLearningUnits(learningUnits.data||[],learningProgress.data||[])")&&studentPortal.includes("setCourseLearningUnitCompletion")],
+ ["learning progress RPC is exported by the backend adapter",adapter.includes("setCourseLearningUnitCompletion")&&adapter.includes("set_course_learning_unit_completion")]
 ];
 for(const [name,ok] of checks){assert.ok(ok,name);process.stdout.write("PASS "+name+"\n");}
 process.stdout.write("PASS "+usedIds.size+" page element references and "+usedMethods.size+" backend adapter methods\n");
