@@ -54,8 +54,10 @@ create index if not exists idx_exam_assessments_course on public.exam_assessment
 create index if not exists idx_exam_attempts_student on public.exam_attempts(student_id,created_at desc);
 alter table public.exam_assessments enable row level security;
 alter table public.exam_questions enable row level security;
+alter table public.exam_questions drop constraint if exists exam_questions_correct_option_range_check;
 alter table public.exam_questions add constraint exam_questions_correct_option_range_check
 check (correct_option < jsonb_array_length(options));
+alter table public.exam_questions drop constraint if exists exam_questions_points_ceiling_check;
 alter table public.exam_questions add constraint exam_questions_points_ceiling_check
 check (points <= 100);
 alter table public.exam_attempts enable row level security;
@@ -501,6 +503,7 @@ for select to authenticated using (
 );
 drop policy if exists "students and assigned staff read exam responses" on public.exam_responses;
 drop policy if exists "students read own exam responses" on public.exam_responses;
+drop policy if exists "assigned staff read exam responses" on public.exam_responses;
 -- Students retrieve only their selected options through the owner-checked RPC, never the scoring columns.
 create policy "assigned staff read exam responses" on public.exam_responses
 for select to authenticated using (
