@@ -381,6 +381,19 @@ create trigger library_resources_updated_at before update on public.library_reso
 drop trigger if exists student_support_tickets_updated_at on public.student_support_tickets;
 create trigger student_support_tickets_updated_at before update on public.student_support_tickets for each row execute function public.set_updated_at();
 
+-- Preserve published assessments and all assessment history from destructive deletion.
+create or replace function public.guard_exam_assessment_delete()
+returns trigger language plpgsql security definer set search_path=public as $fn$
+begin
+ if old.status<>'draft' or exists(select 1 from public.exam_attempts where assessment_id=old.id) then
+  raise exception 'Only unused draft assessments may be deleted; close published assessments instead';
+ end if;
+ return old;
+end $fn$;
+drop trigger if exists guard_exam_assessment_delete on public.exam_assessments;
+create trigger guard_exam_assessment_delete before delete on public.exam_assessments
+for each row execute function public.guard_exam_assessment_delete();
+
 -- Assessment authorship is set by the authenticated creator and cannot be reassigned.
 create or replace function public.guard_exam_assessment_creator()
 returns trigger language plpgsql security definer set search_path=public as $fn$1begin
