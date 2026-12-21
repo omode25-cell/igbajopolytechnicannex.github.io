@@ -812,6 +812,25 @@
     if(category) query=query.eq("category",category);
     return query;
   }
+  async function uploadLibraryResourceFile(file) {
+    const client=requireClient();
+    const {data:{user},error}=await client.auth.getUser();
+    if(error) throw error;
+    if(!user) throw new Error("Sign in before uploading a library resource.");
+    const allowed=["application/pdf","application/msword","application/vnd.openxmlformats-officedocument.wordprocessingml.document","application/vnd.ms-powerpoint","application/vnd.openxmlformats-officedocument.presentationml.presentation"];
+    if(!(file instanceof File)||!allowed.includes(file.type)) throw new Error("Choose a PDF, DOC or PowerPoint document.");
+    if(file.size>50*1024*1024) throw new Error("Library documents must be 50 MB or smaller.");
+    const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+    const path=user.id+"/"+crypto.randomUUID()+"-"+safeName;
+    const uploaded=await client.storage.from("institutional-library").upload(path,file,{upsert:false,contentType:file.type});
+    if(uploaded.error) throw uploaded.error;
+    return {path};
+  }
+  async function createSignedLibraryResourceUrl(path) {
+    const result=await requireClient().storage.from("institutional-library").createSignedUrl(path,300);
+    if(result.error) throw result.error;
+    return result.data.signedUrl;
+  }
   async function createLibraryResource({title,description,resourceType,category,courseId,sessionId,externalUrl,storagePath,visibility}) {
     const {data:{user},error}=await requireClient().auth.getUser(); if(error) throw error; if(!user) throw new Error("Sign in first.");
     return requireClient().from("library_resources").insert({title:title.trim(),description:(description||"").trim(),resource_type:resourceType||"link",category:category||"general",course_id:courseId||null,session_id:sessionId||null,external_url:externalUrl||null,storage_path:storagePath||null,visibility:visibility||"institution",status:"draft",uploaded_by:user.id}).select().single();
@@ -828,7 +847,19 @@
     return requireClient().from("student_support_messages").insert({ticket_id:ticketId,author_id:user.id,body:body.trim(),internal_note:Boolean(internalNote)}).select().single();
   }
   async function updateSupportTicket({ticketId,status,priority,assignedTo,resolutionNote}) {
-    return requireClient().from("student_support_tickets").update({status,priority,assigned_to:assignedTo||null,resolution_note:resolutionNote||null}).eq("id",ticketId).select().single();
+    const patch={};
+    if(status!==undefined) patch.status=status;
+    if(priority!==undefined) patch.priority=priority;
+    if(assignedTo!==undefined) {
+      if(assignedTo==="self") {
+        const {data:{user},error}=await requireClient().auth.getUser();
+        if(error) throw error;
+        if(!user) throw new Error("Sign in first.");
+        patch.assigned_to=user.id;
+      } else patch.assigned_to=assignedTo;
+    }
+    if(resolutionNote!==undefined) patch.resolution_note=resolutionNote;
+    return requireClient().from("student_support_tickets").update(patch).eq("id",ticketId).select().single();
   }
 
   async function getMyCourseContexts() {
@@ -846,8 +877,18 @@
     const {data:{user},error}=await requireClient().auth.getUser(); if(error) throw error; if(!user) throw new Error("Sign in first.");
     return requireClient().from("exam_assessments").insert({course_id:courseId,session_id:sessionId,title:title.trim(),instructions:(instructions||"").trim(),duration_minutes:Number(durationMinutes)||30,available_from:availableFrom||null,available_until:availableUntil||null,attempt_limit:Number(attemptLimit)||1,pass_mark:Number(passMark)||40,status:status||"draft",created_by:user.id}).select().single();
   }
+  async function updateExamAssessmentStatus(assessmentId,status) {
+    if(!["draft","published","closed"].includes(status)) throw new Error("Invalid assessment status.");
+    return requireClient().from("exam_assessments").update({status}).eq("id",assessmentId).select().single();
+  }
   async function addExamQuestion({assessmentId,prompt,options,correctOption,explanation,points,sortOrder}) {
     return requireClient().from("exam_questions").insert({assessment_id:assessmentId,prompt:prompt.trim(),options,correct_option:Number(correctOption),explanation:(explanation||"").trim(),points:Number(points)||1,sort_order:Number(sortOrder)||0}).select("id,assessment_id,prompt,options,explanation,points,sort_order").single();
+  }
+  async function updateExamQuestion({questionId,prompt,options,correctOption,explanation,points}) {
+    return requireClient().from("exam_questions").update({
+      prompt:prompt.trim(),options,correct_option:Number(correctOption),
+      explanation:(explanation||"").trim(),points:Number(points)||1
+    }).eq("id",questionId).select("id,assessment_id,prompt,options,explanation,points,sort_order").single();
   }
   async function listExamQuestions(assessmentId) {
     return requireClient().from("exam_questions").select("id,assessment_id,prompt,options,correct_option,explanation,points,sort_order").eq("assessment_id",assessmentId).order("sort_order");
@@ -932,11 +973,11 @@
     recordAcademicProgression, listAcademicProgression,
     uploadAcademicIssueFile, listAcademicDocumentIssues, updateAcademicDocumentIssue,
     listInstitutionalUsers, listAuditLogs, provisionStaffRole,
-    listMyExamAssessments, startExamAttempt, getExamAttemptQuestions, submitExamAttempt, listMyExamAttempts,
+    listMyExamAssessments, startExamAttempt, getExamAttemptQuestions, submitExamAttempt, listMyExamAttempts, updateExamAssessmentStatus,
     listCourseDiscussions, createCourseDiscussion, replyToCourseDiscussion,
-    listLibraryResources, createLibraryResource,
+    listLibraryResources, createLibraryResource, uploadLibraryResourceFile, createSignedLibraryResourceUrl,
     listMySupportTickets, createSupportTicket, addSupportTicketMessage, updateSupportTicket,
-    getMyCourseContexts, listTeachingExamAssessments, createExamAssessment, addExamQuestion, listExamQuestions, deleteExamQuestion, listAssessmentAttempts,
+    getMyCourseContexts, listTeachingExamAssessments, createExamAssessment, addExamQuestion, updateExamQuestion, listExamQuestions, deleteExamQuestion, listAssessmentAttempts,
     updateCourseDiscussion, updateLibraryResource, listSupportQueue
   });
 })();
