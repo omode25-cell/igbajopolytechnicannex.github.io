@@ -179,7 +179,7 @@ declare v_student uuid; v_assessment uuid; v_expiry timestamptz; v_status text; 
 begin
  select a.student_id,a.assessment_id,a.expires_at,a.status
  into v_student,v_assessment,v_expiry,v_status
- from public.exam_attempts a join public.student_records s on s.id=a.student_id
+ from public.exam_attempts a join public.student_records s on s.id=a.student_id join public.profiles p on p.id=s.user_id and p.is_active=true
  where a.id=p_attempt_id and s.user_id=auth.uid() for update;
  if not found or v_status<>'in_progress' then raise exception 'Active attempt not found'; end if;
  if jsonb_typeof(p_answers)<>'array' then raise exception 'Answers must be an array'; end if;
