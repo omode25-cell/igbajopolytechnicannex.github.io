@@ -307,7 +307,7 @@ drop policy if exists "read published institutional library" on public.library_r
 create policy "read published institutional library" on public.library_resources
 for select to authenticated using (
  status='published' and visibility='institution'
- and exists(select 1 from public.profiles p where p.id=auth.uid() and p.is_active=true)
+ and public.is_active_institutional_user()
 );
 create policy "read published course library" on public.library_resources
 for select to authenticated using (status='published' and visibility='enrolled_course' and public.is_enrolled_student(course_id,session_id));
@@ -413,7 +413,7 @@ create or replace function public.guard_support_ticket_insert()
 returns trigger language plpgsql security definer set search_path=public as $fn$
 begin
  new.ticket_number:=null;
- if not public.has_any_role(array['admissions_officer','registrar','bursar','ict_admin','super_admin']::public.app_role[]) then
+ if not public.is_current_user_support_staff() then
   new.status:='open';
   new.assigned_to:=null;
   new.resolution_note:=null;
@@ -424,17 +424,36 @@ end $fn$;
 drop trigger if exists guard_support_ticket_insert on public.student_support_tickets;
 create trigger guard_support_ticket_insert before insert on public.student_support_tickets
 for each row execute function public.guard_support_ticket_insert();
+create or replace function public.is_active_institutional_user()
+returns boolean language sql stable security definer set search_path=public
+as $fn$
+ select exists(select 1 from public.profiles p where p.id=auth.uid() and p.is_active=true)
+$fn$;
+create or replace function public.is_current_user_support_staff()
+returns boolean language sql stable security definer set search_path=public
+as $fn$
+ select exists(
+  select 1 from public.profiles p
+  where p.id=auth.uid() and p.is_active=true
+    and p.role=any(array['admissions_officer','registrar','bursar','ict_admin','super_admin']::public.app_role[])
+ )
+$fn$;
+revoke all on function public.is_active_institutional_user() from public, anon;
+revoke all on function public.is_current_user_support_staff() from public, anon;
+grant execute on function public.is_active_institutional_user() to authenticated;
+grant execute on function public.is_current_user_support_staff() to authenticated;
+
 alter table public.student_support_tickets enable row level security;
 alter table public.student_support_messages enable row level security;
 create policy "requesters read own tickets and support staff read queue" on public.student_support_tickets
-for select to authenticated using (requester_id=auth.uid() or public.has_any_role(array['admissions_officer','registrar','bursar','ict_admin','super_admin']::public.app_role[]));
+for select to authenticated using (requester_id=auth.uid() or public.is_current_user_support_staff());
 create policy "authenticated users open own support tickets" on public.student_support_tickets
 for insert to authenticated with check (
  requester_id=auth.uid()
- and exists(select 1 from public.profiles p where p.id=auth.uid() and p.is_active=true)
+ and public.is_active_institutional_user()
 );
 create policy "requester and support staff update ticket" on public.student_support_tickets
-for update to authenticated using (requester_id=auth.uid() or public.has_any_role(array['admissions_officer','registrar','bursar','ict_admin','super_admin']::public.app_role[]))
+for update to authenticated using (requester_id=auth.uid() or public.is_current_user_support_staff())
 with check (requester_id=auth.uid() or public.has_any_role(array['admissions_officer','registrar','bursar','ict_admin','super_admin']::public.app_role[]));
 create policy "ticket participants read messages" on public.student_support_messages
 for select to authenticated using (exists(select 1 from public.student_support_tickets t where t.id=ticket_id and (t.requester_id=auth.uid() or public.has_any_role(array['admissions_officer','registrar','bursar','ict_admin','super_admin']::public.app_role[]))) and (not internal_note or public.has_any_role(array['admissions_officer','registrar','bursar','ict_admin','super_admin']::public.app_role[])));
@@ -572,7 +591,7 @@ check(external_url is null or external_url ~ '^https://');
 create or replace function public.guard_support_ticket_update()
 returns trigger language plpgsql security definer set search_path=public as $$
 begin
- if old.requester_id=auth.uid() and not public.has_any_role(array['admissions_officer','registrar','bursar','ict_admin','super_admin']::public.app_role[]) then
+ if old.requester_id=auth.uid() and not public.is_current_user_support_staff() then
    if new.status is distinct from old.status or new.priority is distinct from old.priority
       or new.assigned_to is distinct from old.assigned_to or new.resolution_note is distinct from old.resolution_note
       or new.ticket_number is distinct from old.ticket_number or new.requester_id is distinct from old.requester_id
