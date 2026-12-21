@@ -314,6 +314,24 @@ create trigger library_resources_updated_at before update on public.library_reso
 drop trigger if exists student_support_tickets_updated_at on public.student_support_tickets;
 create trigger student_support_tickets_updated_at before update on public.student_support_tickets for each row execute function public.set_updated_at();
 
+-- A published assessment must contain a complete, non-empty question set.
+create or replace function public.guard_exam_assessment_publish()
+returns trigger language plpgsql security definer set search_path=public as $
+begin
+ if new.status='published' and old.status is distinct from 'published'
+    and not exists(select 1 from public.exam_questions where assessment_id=new.id) then
+   raise exception 'Add at least one question before publishing an assessment';
+ end if;
+ if old.status='published' and new.status='draft'
+    and exists(select 1 from public.exam_attempts where assessment_id=old.id) then
+   raise exception 'An assessment with attempts cannot be returned to draft';
+ end if;
+ return new;
+end $;
+drop trigger if exists guard_exam_assessment_publish on public.exam_assessments;
+create trigger guard_exam_assessment_publish before update of status on public.exam_assessments
+for each row execute function public.guard_exam_assessment_publish();
+
 -- Freeze question content once an assessment is published or has any attempt.
 create or replace function public.guard_exam_question_changes()
 returns trigger language plpgsql security definer set search_path=public as $
@@ -362,14 +380,22 @@ drop trigger if exists guard_course_discussion_update on public.course_discussio
 create trigger guard_course_discussion_update before update on public.course_discussions
 for each row execute function public.guard_course_discussion_update();
 
+-- External institutional resources must use encrypted HTTPS links.
+alter table public.library_resources drop constraint if exists library_resources_external_url_check;
+alter table public.library_resources add constraint library_resources_external_url_check
+check(external_url is null or external_url ~ '^https://');
+
 -- Prevent students from changing workflow state or assigning support cases to themselves.
 create or replace function public.guard_support_ticket_update()
 returns trigger language plpgsql security definer set search_path=public as $$
 begin
  if old.requester_id=auth.uid() and not public.has_any_role(array['admissions_officer','registrar','bursar','ict_admin','super_admin']::public.app_role[]) then
    if new.status is distinct from old.status or new.priority is distinct from old.priority
-      or new.assigned_to is distinct from old.assigned_to or new.resolution_note is distinct from old.resolution_note then
-     raise exception 'Requesters may add messages but cannot change support workflow fields';
+      or new.assigned_to is distinct from old.assigned_to or new.resolution_note is distinct from old.resolution_note
+      or new.ticket_number is distinct from old.ticket_number or new.requester_id is distinct from old.requester_id
+      or new.category is distinct from old.category or new.subject is distinct from old.subject
+      or new.description is distinct from old.description or new.created_at is distinct from old.created_at then
+     raise exception 'Requesters may add messages but cannot edit ticket identity or workflow fields';
    end if;
  end if;
  return new;
