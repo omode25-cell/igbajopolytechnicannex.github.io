@@ -805,8 +805,8 @@
     const {data:{user},error}=await requireClient().auth.getUser(); if(error) throw error; if(!user) throw new Error("Sign in first.");
     return requireClient().from("course_discussion_replies").insert({discussion_id:discussionId,author_id:user.id,body:body.trim()}).select().single();
   }
-  async function listLibraryResources({courseId,category}={}) {
-    let query=requireClient().from("library_resources").select("id,title,description,resource_type,category,course_id,session_id,external_url,storage_path,visibility,status,created_at").eq("status","published").order("title");
+  async function listLibraryResources({courseId,category,includeDrafts=false}={}) {
+    let query=requireClient().from("library_resources").select("id,title,description,resource_type,category,course_id,session_id,external_url,storage_path,visibility,status,created_at").order("title");\n    if(!includeDrafts) query=query.eq("status","published");
     if(courseId) query=query.eq("course_id",courseId);
     if(category) query=query.eq("category",category);
     return query;
@@ -822,9 +822,9 @@
     const {data:{user},error}=await requireClient().auth.getUser(); if(error) throw error; if(!user) throw new Error("Sign in first.");
     return requireClient().from("student_support_tickets").insert({requester_id:user.id,category:category.trim(),subject:subject.trim(),description:description.trim(),priority:priority||"normal"}).select().single();
   }
-  async function addSupportTicketMessage({ticketId,body}) {
+  async function addSupportTicketMessage({ticketId,body,internalNote=false}) {
     const {data:{user},error}=await requireClient().auth.getUser(); if(error) throw error; if(!user) throw new Error("Sign in first.");
-    return requireClient().from("student_support_messages").insert({ticket_id:ticketId,author_id:user.id,body:body.trim(),internal_note:false}).select().single();
+    return requireClient().from("student_support_messages").insert({ticket_id:ticketId,author_id:user.id,body:body.trim(),internal_note:Boolean(internalNote)}).select().single();
   }
   async function updateSupportTicket({ticketId,status,priority,assignedTo,resolutionNote}) {
     return requireClient().from("student_support_tickets").update({status,priority,assigned_to:assignedTo||null,resolution_note:resolutionNote||null}).eq("id",ticketId).select().single();
