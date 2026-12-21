@@ -38,6 +38,15 @@ begin
     raise exception 'Examination RLS helper permissions are not restricted correctly';
   end if;
 
+  if has_function_privilege('anon','public.is_active_institutional_user()','EXECUTE')
+     or not has_function_privilege('authenticated','public.is_active_institutional_user()','EXECUTE')
+     or has_function_privilege('anon','public.is_current_user_support_staff()','EXECUTE')
+     or not has_function_privilege('authenticated','public.is_current_user_support_staff()','EXECUTE')
+     or has_function_privilege('anon','public.is_current_user_library_manager()','EXECUTE')
+     or not has_function_privilege('authenticated','public.is_current_user_library_manager()','EXECUTE') then
+    raise exception 'Active-profile and staff-scope helper permissions are not restricted correctly';
+  end if;
+
   if exists (
     select 1 from pg_policies
     where schemaname='public' and tablename='exam_questions'
