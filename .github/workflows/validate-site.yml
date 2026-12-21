@@ -92,8 +92,8 @@ jobs:
               "index.html", "404.html", "admissions.html", "student-services.html",
               "student-portal.html", "staff-workspace.html", "lecturer-workspace.html",
               "registry-workspace.html", "bursary-workspace.html",
-              "academic-records-workspace.html", "academic-operations.html", "ict-admin.html", "backend-status.html",
-              "assets/css/global.css", "assets/js/app.js", "assets/js/backend-config.js", "assets/js/backend-ready.js", "robots.txt", "sitemap.xml",
+              "academic-records-workspace.html", "academic-operations.html", "ict-admin.html", "backend-status.html", "learning-hub.html",
+              "assets/css/global.css", "assets/css/learning-hub.css", "assets/js/learning-hub.js", "assets/js/app.js", "assets/js/backend-config.js", "assets/js/backend-ready.js", "robots.txt", "sitemap.xml",
               "supabase/migrations/202612180001_initial_institutional_schema.sql",
               "supabase/migrations/202612180002_academic_workflows.sql",
               "supabase/migrations/202612180003_registration_and_result_safeguards.sql",
@@ -165,7 +165,7 @@ jobs:
               "student-portal.html", "staff-workspace.html", "lecturer-workspace.html",
               "registry-workspace.html", "bursary-workspace.html",
               "academic-records-workspace.html", "academic-operations.html",
-              "ict-admin.html", "backend-status.html",
+              "ict-admin.html", "backend-status.html", "learning-hub.html",
           ]
           adapter_text = Path("assets/js/backend-ready.js").read_text(encoding="utf-8")
           export_block = adapter_text.split("window.IgbajoBackend = Object.freeze({", 1)[1].split("});", 1)[0]
