@@ -80,10 +80,30 @@ for delete to authenticated using (public.is_assigned_lecturer(course_id,session
 create policy "teaching staff manage exam questions" on public.exam_questions
 for all to authenticated using (exists(select 1 from public.exam_assessments a where a.id=assessment_id and (public.is_assigned_lecturer(a.course_id,a.session_id) or public.has_any_role(array['registrar','super_admin']::public.app_role[]))))
 with check (exists(select 1 from public.exam_assessments a where a.id=assessment_id and (public.is_assigned_lecturer(a.course_id,a.session_id) or public.has_any_role(array['registrar','super_admin']::public.app_role[]))));
+-- Course-scope helpers also require the institutional profile to remain active.
+create or replace function public.is_assigned_lecturer(target_course uuid, target_session uuid)
+returns boolean language sql stable security definer set search_path=public
+as $fn$
+ select exists(
+  select 1 from public.lecturer_course_assignments lca
+  join public.profiles p on p.id=lca.lecturer_id and p.is_active=true
+  where lca.lecturer_id=auth.uid() and lca.course_id=target_course and lca.session_id=target_session
+ )
+$fn$;
+create or replace function public.is_enrolled_student(target_course uuid, target_session uuid)
+returns boolean language sql stable security definer set search_path=public
+as $fn$
+ select exists(
+  select 1 from public.course_enrollments e
+  join public.student_records s on s.id=e.student_id
+  join public.profiles p on p.id=s.user_id and p.is_active=true
+  where s.user_id=auth.uid() and e.course_id=target_course and e.session_id=target_session and e.status='registered'
+ )
+$fn$;
 create or replace function public.is_current_user_student_record(p_student_id uuid)
 returns boolean language sql stable security definer set search_path=public
 as $fn$
- select exists(select 1 from public.student_records s where s.id=p_student_id and s.user_id=auth.uid())
+ select exists(select 1 from public.student_records s join public.profiles p on p.id=s.user_id and p.is_active=true where s.id=p_student_id and s.user_id=auth.uid())
 $fn$;
 create or replace function public.is_assigned_lecturer_for_assessment(p_assessment_id uuid)
 returns boolean language sql stable security definer set search_path=public
@@ -124,7 +144,7 @@ as $fn$
 declare v_student uuid; v_assessment public.exam_assessments%rowtype; v_attempt uuid;
 begin
  if auth.uid() is null then raise exception 'Authentication required'; end if;
- select id into v_student from public.student_records where user_id=auth.uid() and academic_status='active';
+ select s.id into v_student from public.student_records s join public.profiles p on p.id=s.user_id and p.is_active=true where s.user_id=auth.uid() and s.academic_status='active';
  if v_student is null then raise exception 'Active student record required'; end if;
  perform pg_advisory_xact_lock(hashtextextended(p_assessment_id::text || ':' || v_student::text, 0));
  select * into v_assessment from public.exam_assessments where id=p_assessment_id and status='published';
@@ -144,7 +164,7 @@ returns jsonb language plpgsql security definer set search_path=public
 as $$
 declare v_user uuid; v_payload jsonb;
 begin
- select s.user_id into v_user from public.exam_attempts a join public.student_records s on s.id=a.student_id where a.id=p_attempt_id and a.status='in_progress' and a.expires_at>now();
+ select s.user_id into v_user from public.exam_attempts a join public.student_records s on s.id=a.student_id join public.profiles p on p.id=s.user_id and p.is_active=true where a.id=p_attempt_id and a.status='in_progress' and a.expires_at>now();
  if v_user is distinct from auth.uid() then raise exception 'Attempt not found, expired or not accessible'; end if;
  select coalesce(jsonb_agg(jsonb_build_object('id',q.id,'prompt',q.prompt,'options',q.options,'points',q.points,'sort_order',q.sort_order,'selected_option',r.selected_option) order by q.sort_order),'[]'::jsonb)
  into v_payload from public.exam_questions q join public.exam_attempts a on a.assessment_id=q.assessment_id
@@ -187,7 +207,7 @@ returns jsonb language plpgsql security definer set search_path=public
 as $$
 declare v_student uuid; v_assessment uuid; v_expiry timestamptz; v_status text; v_score numeric(7,2):=0; v_total numeric(7,2):=0; v_count integer:=0; v_item jsonb; v_q public.exam_questions%rowtype; v_choice integer;
 begin
- select a.student_id,a.assessment_id,a.expires_at,a.status into v_student,v_assessment,v_expiry,v_status from public.exam_attempts a join public.student_records s on s.id=a.student_id where a.id=p_attempt_id and s.user_id=auth.uid() for update;
+ select a.student_id,a.assessment_id,a.expires_at,a.status into v_student,v_assessment,v_expiry,v_status from public.exam_attempts a join public.student_records s on s.id=a.student_id join public.profiles p on p.id=s.user_id and p.is_active=true where a.id=p_attempt_id and s.user_id=auth.uid() for update;
  if not found or v_status<>'in_progress' then raise exception 'Active attempt not found'; end if;
  if jsonb_typeof(p_answers)<>'array' then raise exception 'Answers must be an array'; end if;
  if now()>=v_expiry then
