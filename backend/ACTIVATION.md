@@ -74,3 +74,7 @@ The service-role key is not needed in the website configuration and should not b
 
 ## Safety boundary
 No live institution database is connected in this repository yet. Do not enter real student data or use the system for official decisions until institutional approval, configuration, policy tests and operational acceptance are complete. A submitted payment reference is not proof of settlement. An internal verification request is not proof that a national body has verified or certified a record.
+
+
+## Authenticated learning services (migration 18)
+The migration `202612210001_authenticated_learning_services.sql` adds exam assessments/questions/attempts/responses, course discussions/replies, library resources, and student support tickets/messages. It adds RLS policies scoped to enrolled students, assigned lecturers and authorised support roles. Exam question answer keys are not exposed by table SELECT; students use the `start_exam_attempt`, `get_exam_attempt_questions` and `submit_exam_attempt` RPCs. The browser adapter exposes `listMyExamAssessments`, `startExamAttempt`, `getExamAttemptQuestions`, `submitExamAttempt`, `listMyExamAttempts`, `listCourseDiscussions`, `createCourseDiscussion`, `replyToCourseDiscussion`, `listLibraryResources`, `createLibraryResource`, `listMySupportTickets`, `createSupportTicket`, `addSupportTicketMessage` and `updateSupportTicket`. These methods require the approved Supabase project and authenticated roles. Apply and test migration 18 in staging; do not run it against production without institutional approval.
