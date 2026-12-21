@@ -39,6 +39,17 @@ with check (
  )
 );
 
+drop policy if exists "students remove unlinked assignment upload" on storage.objects;
+create policy "students remove unlinked assignment upload"
+on storage.objects for delete to authenticated
+using (
+ bucket_id='course-assignment-submissions'
+ and (storage.foldername(name))[1]=auth.uid()::text
+ and not exists (
+  select 1 from public.assignment_submissions sub where sub.storage_path=name
+ )
+);
+
 drop policy if exists "students and assigned staff read submitted assignment files" on storage.objects;
 create policy "students and assigned staff read submitted assignment files"
 on storage.objects for select to authenticated
