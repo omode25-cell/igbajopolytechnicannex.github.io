@@ -591,23 +591,7 @@ for insert to authenticated with check (
   author_id=auth.uid() and internal_note=true
   and public.has_any_role(array['admissions_officer','registrar','bursar','ict_admin','super_admin']::public.app_role[])
 );
--- Restrict teaching-staff attempt visibility to their assigned courses.
-drop policy if exists "students read own exam attempts" on public.exam_attempts;
-create policy "students and assigned staff read exam attempts" on public.exam_attempts
-for select to authenticated using (
- exists(select 1 from public.student_records s where s.id=student_id and s.user_id=auth.uid())
- or exists(select 1 from public.exam_assessments a where a.id=assessment_id and public.is_assigned_lecturer(a.course_id,a.session_id))
- or public.has_any_role(array['registrar','super_admin']::public.app_role[])
-);
-drop policy if exists "students and assigned staff read exam responses" on public.exam_responses;
-drop policy if exists "students read own exam responses" on public.exam_responses;
-drop policy if exists "assigned staff read exam responses" on public.exam_responses;
--- Students retrieve only their selected options through the owner-checked RPC, never the scoring columns.
-create policy "assigned staff read exam responses" on public.exam_responses
-for select to authenticated using (
- exists(select 1 from public.exam_attempts x join public.exam_assessments a on a.id=x.assessment_id where x.id=attempt_id and public.is_assigned_lecturer(a.course_id,a.session_id))
- or public.has_any_role(array['registrar','super_admin']::public.app_role[])
-);
+-- Attempt and response read policies above use non-recursive SECURITY DEFINER scope helpers.
 -- Keep an audit trail for institutional content and support workflows.
 do $$ declare t text; begin
  foreach t in array array['exam_assessments','exam_questions','exam_attempts','exam_responses','course_discussions','course_discussion_replies','library_resources','student_support_tickets','student_support_messages'] loop
