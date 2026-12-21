@@ -46,6 +46,11 @@ Use an institution-approved account for staff and enrolled students. Do not shar
 ### Practice and quizzes
 Choose a sample topic, select a time limit, answer each question and submit. The review shows the correct answers and explanations. These are practice questions only. They are not official examinations, do not affect grades and are stored only in the browser that created them.
 
+### Authenticated LMS
+Use **Learning Services** for institution-backed course assessments, examination attempts, course discussions, the institutional library and support tickets. Students can start or resume an authorised examination, save answers, see the server-controlled expiry time, submit and review permitted history. Lecturers can create draft assessments, manage questions, publish examinations and review submitted work for their assigned courses. Students can mark published learning units complete; completion is recorded against their authenticated student record and checked against current course enrolment by the database. Only approved results appear in the student results view.
+
+Course learning materials, assignments, attendance, timetable and approved results are also available in the authenticated Student Portal and Lecturer Workspace. Practice Hub activity remains local and must never be mistaken for official academic records.
+
 ### Digital library
 Search and filter the starter resource catalogue. Links open external learning-resource websites. Save a resource to the current browser's local list. Lecturers and the Library should approve institutional reading lists before they are presented as prescribed course materials.
 
