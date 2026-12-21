@@ -13,7 +13,7 @@ jobs:
       - name: Create complete source archive
         run: |
           zip -r igbajo-digital-campus-source.zip . \
-            -x ".git/*" "node_modules/*" ".env" ".env.*" "!/.env.example" \
+            -x ".git/*" "node_modules/*" ".env" ".env.local" ".env.production" "*/.env" \
                "*/.DS_Store" "*/__pycache__/*" "*.pyc"
           unzip -t igbajo-digital-campus-source.zip
       - uses: actions/upload-artifact@v4
