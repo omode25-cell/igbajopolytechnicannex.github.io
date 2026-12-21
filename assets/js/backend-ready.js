@@ -848,6 +848,12 @@
   async function addExamQuestion({assessmentId,prompt,options,correctOption,explanation,points,sortOrder}) {
     return requireClient().from("exam_questions").insert({assessment_id:assessmentId,prompt:prompt.trim(),options,correct_option:Number(correctOption),explanation:(explanation||"").trim(),points:Number(points)||1,sort_order:Number(sortOrder)||0}).select("id,assessment_id,prompt,options,explanation,points,sort_order").single();
   }
+  async function listExamQuestions(assessmentId) {
+    return requireClient().from("exam_questions").select("id,assessment_id,prompt,options,correct_option,explanation,points,sort_order").eq("assessment_id",assessmentId).order("sort_order");
+  }
+  async function deleteExamQuestion(questionId) {
+    return requireClient().from("exam_questions").delete().eq("id",questionId);
+  }
   async function listAssessmentAttempts(assessmentId) {
     return requireClient().from("exam_attempts").select("id,student_id,started_at,expires_at,submitted_at,status,score,total_points,student_records(matric_number,profiles(full_name))").eq("assessment_id",assessmentId).order("created_at",{ascending:false});
   }
@@ -929,7 +935,7 @@
     listCourseDiscussions, createCourseDiscussion, replyToCourseDiscussion,
     listLibraryResources, createLibraryResource,
     listMySupportTickets, createSupportTicket, addSupportTicketMessage, updateSupportTicket,
-    getMyCourseContexts, listTeachingExamAssessments, createExamAssessment, addExamQuestion, listAssessmentAttempts,
+    getMyCourseContexts, listTeachingExamAssessments, createExamAssessment, addExamQuestion, listExamQuestions, deleteExamQuestion, listAssessmentAttempts,
     updateCourseDiscussion, updateLibraryResource, listSupportQueue
   });
 })();
