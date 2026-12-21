@@ -1,8 +1,8 @@
 (()=>{"use strict";
 const $=id=>document.getElementById(id),show=(id,on)=>$(id).classList.toggle("hidden",!on),say=(id,s)=>$(id).textContent=s;
-let role="",courses=[],attemptId=null,questions=[];
+let role="",courses=[],attemptId=null,questions=[],attemptTimer=null,assessmentRows=[],editingQuestionId=null,supportQueueRows=[];
 const staffRoles=["admissions_officer","registrar","bursar","ict_admin","super_admin"];
-const student=()=>role==="student",lecturer=()=>role==="lecturer"||role==="super_admin",support=()=>staffRoles.includes(role);
+const student=()=>role==="student",lecturer=()=>role==="lecturer"||role==="super_admin",support=()=>staffRoles.includes(role),moderator=()=>lecturer()||["registrar"].includes(role),libraryManager=()=>["lecturer","registrar","ict_admin","super_admin"].includes(role);
 const checked=async p=>{const r=await p;if(r&&r.error)throw r.error;return r&&Object.prototype.hasOwnProperty.call(r,"data")?r.data:r;};
 const msg=(s,k)=>{say("alsStatus",s);$("alsStatus").className="notice "+(k||"");};
 const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;};
