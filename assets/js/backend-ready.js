@@ -343,7 +343,7 @@
   }
 
   async function getCurrentAcademicSession() {
-    return requireClient().from("academic_sessions").select("id,name").eq("is_current",true).single();
+    return requireClient().from("academic_sessions").select("id,name").eq("is_current",true).maybeSingle();
   }
   async function listInstitutionalCourses() {
     return requireClient().from("courses")
