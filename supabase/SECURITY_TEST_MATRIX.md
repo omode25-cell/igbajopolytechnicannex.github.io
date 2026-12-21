@@ -88,3 +88,14 @@ Automated payment-gateway callbacks, bank settlement feeds, refunds/reversals, b
 - Verify lecturer course scope, exam question confidentiality, submission ownership and result approval separation.
 - Verify the LMS behaves correctly on mobile, keyboard-only navigation and slow connections.
 - Confirm whether the institution requires file-based assignment submissions, plagiarism review, rubrics, grade moderation, certificates of completion or SCORM/xAPI content before production acceptance. These must not be represented as live unless implemented and tested.
+
+
+## Assignment submission acceptance controls
+
+40. A student can submit one written response and/or one private attachment only for a published assignment in a currently registered course and before its deadline.
+41. Assignment uploads accept only the configured document/image formats and remain in a non-public bucket with a 25 MB per-file limit.
+42. A student cannot upload into another user's folder, another assignment's folder, or an assignment for which they are not actively enrolled.
+43. Students can read only their own submitted response, attachment, mark and lecturer feedback; assigned lecturers can read submissions only for their assigned course/session.
+44. A lecturer cannot award a score below zero or above the assignment's configured maximum.
+45. An unlinked upload created during a failed submission transaction can be removed by its owner; an attachment already linked to a submission cannot be deleted through the student upload policy.
+46. Verify the student can retrieve the submitted file through a short-lived signed URL and that the URL cannot be used after expiry.
