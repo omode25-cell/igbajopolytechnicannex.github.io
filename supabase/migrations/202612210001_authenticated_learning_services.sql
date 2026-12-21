@@ -232,7 +232,10 @@ create table if not exists public.library_resources (
 alter table public.library_resources enable row level security;
 drop policy if exists "read published institutional library" on public.library_resources;
 create policy "read published institutional library" on public.library_resources
-for select to authenticated using (status='published' and visibility='institution' and auth.uid() is not null);
+for select to authenticated using (
+ status='published' and visibility='institution'
+ and exists(select 1 from public.profiles p where p.id=auth.uid() and p.is_active=true)
+);
 create policy "read published course library" on public.library_resources
 for select to authenticated using (status='published' and visibility='enrolled_course' and public.is_enrolled_student(course_id,session_id));
 create policy "staff read library resources" on public.library_resources
@@ -326,7 +329,10 @@ alter table public.student_support_messages enable row level security;
 create policy "requesters read own tickets and support staff read queue" on public.student_support_tickets
 for select to authenticated using (requester_id=auth.uid() or public.has_any_role(array['admissions_officer','registrar','bursar','ict_admin','super_admin']::public.app_role[]));
 create policy "authenticated users open own support tickets" on public.student_support_tickets
-for insert to authenticated with check (requester_id=auth.uid());
+for insert to authenticated with check (
+ requester_id=auth.uid()
+ and exists(select 1 from public.profiles p where p.id=auth.uid() and p.is_active=true)
+);
 create policy "requester and support staff update ticket" on public.student_support_tickets
 for update to authenticated using (requester_id=auth.uid() or public.has_any_role(array['admissions_officer','registrar','bursar','ict_admin','super_admin']::public.app_role[]))
 with check (requester_id=auth.uid() or public.has_any_role(array['admissions_officer','registrar','bursar','ict_admin','super_admin']::public.app_role[]));
