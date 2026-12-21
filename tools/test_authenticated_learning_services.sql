@@ -40,6 +40,28 @@ begin
     raise exception 'Students may be able to select examination answer keys';
   end if;
 
+  select qual into v_def from pg_policies
+  where schemaname='public' and tablename='exam_responses'
+    and policyname='assigned staff read exam responses' and cmd='SELECT';
+  if v_def is null or position('student_records' in v_def)>0 then
+    raise exception 'Students must not read scoring columns from exam response records';
+  end if;
+  if not exists (
+    select 1 from pg_policies
+    where schemaname='public' and tablename='exam_assessments'
+      and policyname='assigned teaching staff create assessments'
+      and position('created_by' in with_check)>0
+  ) then
+    raise exception 'Assessment creator ownership is not enforced on insert';
+  end if;
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid='public.exam_questions'::regclass
+      and conname='exam_questions_correct_option_range_check'
+  ) then
+    raise exception 'Correct answer index is not bounded by option count';
+  end if;
+
   if not exists (
     select 1 from pg_policies
     where schemaname='public' and tablename='library_resources'
@@ -82,6 +104,14 @@ begin
       and tgname='guard_support_ticket_update' and not tgisinternal
   ) then
     raise exception 'Support workflow ownership guard is missing';
+  end if;
+
+  if not exists (
+    select 1 from pg_trigger
+    where tgrelid='public.student_support_tickets'::regclass
+      and tgname='guard_support_ticket_insert' and not tgisinternal
+  ) then
+    raise exception 'Support ticket creation guard is missing';
   end if;
 
   if not exists (
