@@ -796,7 +796,7 @@
     return requireClient().from("exam_attempts").select("id,assessment_id,started_at,expires_at,submitted_at,status,score,total_points,exam_assessments(title,instructions,duration_minutes)").order("created_at",{ascending:false});
   }
   async function listCourseDiscussions({courseId,includeHidden=false,limit=100}={}) {
-    let query=requireClient().from("course_discussions").select("id,course_id,session_id,author_id,title,body,status,created_at,course_discussion_replies(id,author_id,body,status,created_at)").order("created_at",{ascending:false}).limit(Math.min(Math.max(Number(limit)||100,1),200));
+    let query=requireClient().from("course_discussions").select("id,course_id,session_id,author_id,title,body,status,created_at,course_discussion_replies(id,author_id,body,status,created_at),courses(code,title)").order("created_at",{ascending:false}).limit(Math.min(Math.max(Number(limit)||100,1),200));
     if(!includeHidden) query=query.eq("status","published");
     if(courseId) query=query.eq("course_id",courseId);
     return query;
