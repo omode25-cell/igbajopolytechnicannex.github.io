@@ -26,7 +26,7 @@ async function loadExams(){
  if(lecturer()){
   assessmentRows=await checked(IgbajoBackend.listTeachingExamAssessments());
   fill("alsManageAssessment",assessmentRows.map(x=>({value:x.id,label:x.title+" · "+x.status})),"Choose assessment");
-  $("alsQuestionBank").replaceChildren();show("alsPublishAssessment",false);
+  $("alsQuestionBank").replaceChildren();$("alsQuestionForm").querySelectorAll("input,textarea,button").forEach(x=>{if(x.id!=="alsCancelQuestionEdit")x.disabled=true;});show("alsPublishAssessment",false);
  }
 }
 async function start(a){
@@ -138,7 +138,7 @@ async function loadSupport(){
 $("alsTicketCreate").addEventListener("submit",async e=>{e.preventDefault();try{const r=await checked(IgbajoBackend.createSupportTicket({category:$("alsTicketCategory").value,subject:$("alsTicketSubject").value,description:$("alsTicketDescription").value,priority:$("alsTicketPriority").value}));say("alsTicketMessage","Ticket submitted: "+r.ticket_number);e.target.reset();await loadSupport();}catch(err){say("alsTicketMessage",err.message);}});
 $("alsRefreshDiscussions").addEventListener("click",()=>loadDiscussions().catch(e=>msg(e.message,"error")));$("alsRefreshQueue").addEventListener("click",()=>loadQueue().catch(e=>msg(e.message,"error")));$("alsQueueStatus").addEventListener("change",()=>loadQueue().catch(e=>msg(e.message,"error")));$("alsQueueSearch").addEventListener("input",()=>loadQueue().catch(e=>msg(e.message,"error")));
 document.querySelectorAll(".als-tabs button").forEach(b=>b.addEventListener("click",()=>tab(b.dataset.tab)));
-$("alsLogin").addEventListener("submit",async e=>{e.preventDefault();try{const r=await IgbajoBackend.signIn({email:$("alsEmail").value,password:$("alsPassword").value});if(r.error)throw r.error;const p=await IgbajoBackend.getMyProfile();if(p.error)throw p.error;if(!p.data?.is_active)throw Error("Your institutional profile is inactive. Contact ICT.");role=p.data.role;$("alsName").textContent=p.data.full_name||p.data.email;$("alsRole").textContent="Role: "+role;show("alsAuth",false);show("alsWorkspace",true);show("alsSignout",true);show("alsLibraryCreate",libraryManager());if(!student()&&!lecturer()&&!support()){msg("Signed in, but your role has no access to these services.","error");return;}msg("Signed in. Database row-level security remains the authority for every operation.","success");await loadCourses();tab("exams");}catch(err){msg(err.message,"error");}});
+$("alsLogin").addEventListener("submit",async e=>{e.preventDefault();try{const r=await IgbajoBackend.signIn({email:$("alsEmail").value,password:$("alsPassword").value});if(r.error)throw r.error;const p=await IgbajoBackend.getMyProfile();if(p.error)throw p.error;if(!p.data?.is_active)throw Error("Your institutional profile is inactive. Contact ICT.");role=p.data.role;$("alsName").textContent=p.data.full_name||p.data.email;$("alsRole").textContent="Role: "+role;show("alsAuth",false);show("alsWorkspace",true);show("alsSignout",true);show("alsLibraryCreate",libraryManager());show("alsDiscussionCreate",student()||lecturer());if(!student()&&!lecturer()&&!support()){msg("Signed in, but your role has no access to these services.","error");return;}msg("Signed in. Database row-level security remains the authority for every operation.","success");await loadCourses();tab("exams");}catch(err){msg(err.message,"error");}});
 $("alsSignout").addEventListener("click",async()=>{await IgbajoBackend.signOut();location.reload();});
 init().catch(e=>msg(e.message,"error"));
 })();
