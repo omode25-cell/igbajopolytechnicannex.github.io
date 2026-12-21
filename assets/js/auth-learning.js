@@ -1,6 +1,6 @@
 (()=>{"use strict";
 const $=id=>document.getElementById(id),show=(id,on)=>{const node=$(id);node.hidden=!on;node.classList.toggle("hidden",!on);},say=(id,s)=>$(id).textContent=s;
-let role="",courses=[],attemptId=null,questions=[],attemptTimer=null,answerSaveTimer=null,supportSearchTimer=null,assessmentRows=[],editingQuestionId=null,supportQueueRows=[],libraryOffset=0,libraryHasMore=false;
+let role="",courses=[],attemptId=null,questions=[],attemptTimer=null,answerSaveTimer=null,answerSaveInFlight=Promise.resolve(),supportSearchTimer=null,assessmentRows=[],editingQuestionId=null,supportQueueRows=[],libraryOffset=0,libraryHasMore=false;
 const staffRoles=["admissions_officer","registrar","bursar","ict_admin","super_admin"];
 const student=()=>role==="student",lecturer=()=>role==="lecturer"||role==="super_admin",support=()=>staffRoles.includes(role),moderator=()=>lecturer()||["registrar"].includes(role),libraryManager=()=>["lecturer","registrar","ict_admin","super_admin"].includes(role);
 const checked=async p=>{const r=await p;if(r&&r.error)throw r.error;return r&&Object.prototype.hasOwnProperty.call(r,"data")?r.data:r;};
@@ -71,7 +71,7 @@ async function openAttempt(id,title,instructions,expiresAt){
  say("alsAttemptTitle",title);say("alsAttemptInstructions",instructions||"");
  const host=$("alsQuestions");host.replaceChildren();
  questions.forEach((q,i)=>{const fs=el("fieldset","als-question");fs.append(el("legend","",(i+1)+". "+q.prompt+" ("+q.points+" points)"));q.options.forEach((v,j)=>{const l=el("label","als-option"),r=el("input");r.type="radio";r.name="q_"+q.id;r.value=String(j);r.checked=q.selected_option!==null&&q.selected_option!==undefined&&Number(q.selected_option)===j;l.append(r,el("span","",String(v)));fs.append(l);});host.append(fs);});
- host.onchange=()=>{if(answerSaveTimer)clearTimeout(answerSaveTimer);answerSaveTimer=setTimeout(async()=>{if(!attemptId)return;const answers=questions.flatMap(q=>{const v=host.querySelector('input[name="q_'+q.id+'"]:checked');return v?[{question_id:q.id,selected_option:Number(v.value)}]:[];});if(!answers.length)return;say("alsAttemptMessage","Saving your answers securely…");try{const saved=await checked(IgbajoBackend.saveExamAttemptAnswers(attemptId,answers));say("alsAttemptMessage",saved.status==="expired"?"The examination time has expired.":"Answers saved securely ("+saved.saved_count+").");}catch(err){say("alsAttemptMessage","Answer save failed: "+err.message);}},650);};
+ host.onchange=()=>{if(answerSaveTimer)clearTimeout(answerSaveTimer);answerSaveTimer=setTimeout(async()=>{if(!attemptId)return;const answers=questions.flatMap(q=>{const v=host.querySelector('input[name="q_'+q.id+'"]:checked');return v?[{question_id:q.id,selected_option:Number(v.value)}]:[];});if(!answers.length)return;say("alsAttemptMessage","Saving your answers securely…");answerSaveInFlight=(async()=>{try{const saved=await checked(IgbajoBackend.saveExamAttemptAnswers(attemptId,answers));say("alsAttemptMessage",saved.status==="expired"?"The examination time has expired.":"Answers saved securely ("+saved.saved_count+").");}catch(err){say("alsAttemptMessage","Answer save failed: "+err.message);}})();await answerSaveInFlight;},650);};
  show("alsAttemptArea",true);startAttemptTimer(expiresAt);
 }
 async function submitActiveAttempt(automatic=false){
