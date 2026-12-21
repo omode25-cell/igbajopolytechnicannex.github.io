@@ -80,6 +80,25 @@ for delete to authenticated using (public.is_assigned_lecturer(course_id,session
 create policy "teaching staff manage exam questions" on public.exam_questions
 for all to authenticated using (exists(select 1 from public.exam_assessments a where a.id=assessment_id and (public.is_assigned_lecturer(a.course_id,a.session_id) or public.has_any_role(array['registrar','super_admin']::public.app_role[]))))
 with check (exists(select 1 from public.exam_assessments a where a.id=assessment_id and (public.is_assigned_lecturer(a.course_id,a.session_id) or public.has_any_role(array['registrar','super_admin']::public.app_role[]))));
+create or replace function public.is_current_user_student_records_staff()
+returns boolean language sql stable security definer set search_path=public
+set row_security=off
+as $fn$
+ select exists(select 1 from public.profiles p where p.id=auth.uid() and p.is_active=true
+  and p.role=any(array['registrar','lecturer','bursar','super_admin']::public.app_role[]))
+$fn$;
+create or replace function public.is_current_user_registry_admin()
+returns boolean language sql stable security definer set search_path=public
+set row_security=off
+as $fn$
+ select exists(select 1 from public.profiles p where p.id=auth.uid() and p.is_active=true
+  and p.role=any(array['registrar','super_admin']::public.app_role[]))
+$fn$;
+revoke all on function public.is_current_user_student_records_staff() from public, anon;
+revoke all on function public.is_current_user_registry_admin() from public, anon;
+grant execute on function public.is_current_user_student_records_staff() to authenticated;
+grant execute on function public.is_current_user_registry_admin() to authenticated;
+
 drop policy if exists "student reads own record" on public.student_records;
 create policy "student reads own record" on public.student_records for select to authenticated
 using (user_id=auth.uid() or public.is_current_user_student_records_staff());
