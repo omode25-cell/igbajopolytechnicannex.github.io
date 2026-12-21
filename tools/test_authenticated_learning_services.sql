@@ -147,3 +147,174 @@ begin
 
   raise notice 'Authenticated learning services schema, RLS, RPC grants and critical guards passed.';
 end $$;
+
+
+-- End-to-end RLS and RPC smoke test using synthetic identities in the disposable CI database.
+-- Everything is rolled back; no real institutional data is touched.
+begin;
+insert into auth.users(id,email) values
+ ('10000000-0000-4000-8000-000000000001','ci-student@example.invalid'),
+ ('20000000-0000-4000-8000-000000000002','ci-lecturer@example.invalid'),
+ ('30000000-0000-4000-8000-000000000003','ci-registrar@example.invalid');
+insert into public.profiles(id,email,full_name,role,is_active) values
+ ('10000000-0000-4000-8000-000000000001','ci-student@example.invalid','CI Student','student',true),
+ ('20000000-0000-4000-8000-000000000002','ci-lecturer@example.invalid','CI Lecturer','lecturer',true),
+ ('30000000-0000-4000-8000-000000000003','ci-registrar@example.invalid','CI Registrar','registrar',true);
+insert into public.programmes(id,code,title,award_level)
+values('40000000-0000-4000-8000-000000000004','CI-ND','CI Test Programme','ND');
+insert into public.academic_sessions(id,name,is_current)
+values('50000000-0000-4000-8000-000000000005','CI Test Session',true);
+insert into public.courses(id,code,title,programme_id,level,semester,credit_units,is_active)
+values('60000000-0000-4000-8000-000000000006','CI-101','CI Test Course','40000000-0000-4000-8000-000000000004','ND1','First',2,true);
+insert into public.student_records(id,user_id,matric_number,programme_id,entry_session,current_level,academic_status)
+values('70000000-0000-4000-8000-000000000007','10000000-0000-4000-8000-000000000001','CI/ND/0001','40000000-0000-4000-8000-000000000004','CI Test Session','ND1','active');
+insert into public.course_enrollments(student_id,course_id,session_id,status)
+values('70000000-0000-4000-8000-000000000007','60000000-0000-4000-8000-000000000006','50000000-0000-4000-8000-000000000005','registered');
+insert into public.lecturer_course_assignments(lecturer_id,course_id,session_id,assigned_by)
+values('20000000-0000-4000-8000-000000000002','60000000-0000-4000-8000-000000000006','50000000-0000-4000-8000-000000000005','30000000-0000-4000-8000-000000000003');
+insert into public.exam_assessments(id,course_id,session_id,title,instructions,duration_minutes,attempt_limit,pass_mark,status,created_by)
+values('80000000-0000-4000-8000-000000000008','60000000-0000-4000-8000-000000000006','50000000-0000-4000-8000-000000000005','CI Secure Exam','Answer the test question.',15,1,50,'draft','20000000-0000-4000-8000-000000000002');
+insert into public.exam_questions(id,assessment_id,prompt,options,correct_option,points,sort_order)
+values('90000000-0000-4000-8000-000000000009','80000000-0000-4000-8000-000000000008','Which option is correct?','["Incorrect","Correct"]'::jsonb,1,2,0);
+update public.exam_assessments set status='published' where id='80000000-0000-4000-8000-000000000008';
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
+do $test$
+declare
+ v_attempt uuid;
+ v_payload jsonb;
+ v_result jsonb;
+ v_ticket uuid;
+ v_count integer;
+ v_blocked boolean;
+begin
+ if (select count(*) from public.exam_questions)<>0 then
+  raise exception 'Student can directly read examination answer-key rows';
+ end if;
+ v_attempt:=public.start_exam_attempt('80000000-0000-4000-8000-000000000008');
+ v_payload:=public.get_exam_attempt_questions(v_attempt);
+ if jsonb_array_length(v_payload)<>1 or v_payload::text like '%correct_option%' then
+  raise exception 'Exam question RPC returned answer-key data or an incorrect question set';
+ end if;
+ v_result:=public.save_exam_attempt_answers(v_attempt,jsonb_build_array(jsonb_build_object('question_id','90000000-0000-4000-8000-000000000009','selected_option',1)));
+ if v_result->>'status'<>'saved' or (v_result->>'saved_count')::integer<>1 then
+  raise exception 'Secure answer autosave did not persist the selected answer';
+ end if;
+ v_payload:=public.get_exam_attempt_questions(v_attempt);
+ if (v_payload->0->>'selected_option')::integer<>1 then
+  raise exception 'Saved answer was not restored for attempt resume';
+ end if;
+ if (select count(*) from public.exam_responses)<>0 then
+  raise exception 'Student can directly read confidential examination scoring responses';
+ end if;
+ v_result:=public.submit_exam_attempt(v_attempt,jsonb_build_array(jsonb_build_object('question_id','90000000-0000-4000-8000-000000000009','selected_option',1)));
+ if (v_result->>'score')::numeric<>2 or (v_result->>'total_points')::numeric<>2 then
+  raise exception 'Server-side examination scoring returned an incorrect result';
+ end if;
+ v_blocked:=false;
+ begin
+  perform public.start_exam_attempt('80000000-0000-4000-8000-000000000008');
+ exception when others then v_blocked:=true;
+ end;
+ if not v_blocked then raise exception 'Examination attempt limit was not enforced'; end if;
+
+ insert into public.student_support_tickets(
+  id,requester_id,ticket_number,category,subject,description,status,priority,assigned_to,resolution_note
+ ) values(
+  'a0000000-0000-4000-8000-00000000000a','10000000-0000-4000-8000-000000000001',
+  'FORGED-CI-TICKET','Academic guidance','CI support test','Synthetic support case for RLS test',
+  'resolved','high','30000000-0000-4000-8000-000000000003','forged resolution'
+ ) returning id into v_ticket;
+ if (select status from public.student_support_tickets where id=v_ticket)<>'open'
+    or (select assigned_to from public.student_support_tickets where id=v_ticket) is not null
+    or (select resolution_note from public.student_support_tickets where id=v_ticket) is not null
+    or (select ticket_number from public.student_support_tickets where id=v_ticket)='FORGED-CI-TICKET' then
+  raise exception 'Student ticket creation was able to forge staff workflow fields';
+ end if;
+ v_blocked:=false;
+ begin
+  update public.student_support_tickets set status='resolved' where id=v_ticket;
+ exception when others then v_blocked:=true;
+ end;
+ if not v_blocked then raise exception 'Student was able to change support ticket workflow status'; end if;
+ v_blocked:=false;
+ begin
+  insert into public.student_support_messages(ticket_id,author_id,body,internal_note)
+  values(v_ticket,'10000000-0000-4000-8000-000000000001','Attempted private note',true);
+ exception when others then v_blocked:=true;
+ end;
+ if not v_blocked then raise exception 'Student was able to create a staff-only internal note'; end if;
+end $test$;
+
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000002',true);
+do $test$
+declare
+ v_blocked boolean;
+begin
+ if (select count(*) from public.exam_questions where assessment_id='80000000-0000-4000-8000-000000000008')<>1
+    or (select count(*) from public.exam_responses)<>1 then
+  raise exception 'Assigned lecturer cannot review examination questions and responses';
+ end if;
+ v_blocked:=false;
+ begin
+  update public.exam_questions set prompt='Changed after publication'
+  where id='90000000-0000-4000-8000-000000000009';
+ exception when others then v_blocked:=true;
+ end;
+ if not v_blocked then raise exception 'Published exam question content was editable'; end if;
+ v_blocked:=false;
+ begin
+  delete from public.exam_assessments where id='80000000-0000-4000-8000-000000000008';
+ exception when others then v_blocked:=true;
+ end;
+ if not v_blocked then raise exception 'Published assessment history could be deleted'; end if;
+end $test$;
+
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','30000000-0000-4000-8000-000000000003',true);
+do $test$
+declare v_ticket uuid;
+begin
+ select id into v_ticket from public.student_support_tickets where subject='CI support test';
+ update public.student_support_tickets set status='in_progress',assigned_to=auth.uid(),resolution_note='Assigned by CI registrar' where id=v_ticket;
+ insert into public.student_support_messages(ticket_id,author_id,body,internal_note)
+ values(v_ticket,auth.uid(),'CI internal note',true);
+ insert into public.library_resources(id,title,description,resource_type,category,external_url,storage_path,visibility,status,uploaded_by)
+ values('b0000000-0000-4000-8000-00000000000b','CI Published Library File','Private test file','document','general',null,'30000000-0000-4000-8000-000000000003/ci-test.pdf','institution','draft',auth.uid());
+ insert into storage.objects(bucket_id,name,owner_id)
+ values('institutional-library','30000000-0000-4000-8000-000000000003/ci-test.pdf',auth.uid());
+ update public.library_resources set status='published' where id='b0000000-0000-4000-8000-00000000000b';
+ insert into public.library_resources(id,title,description,resource_type,category,visibility,status,uploaded_by)
+ values('c0000000-0000-4000-8000-00000000000c','CI Staff Only Resource','Not for students','link','general','staff','published',auth.uid());
+ if (select count(*) from public.student_support_messages where ticket_id=v_ticket and internal_note)<>1 then
+  raise exception 'Support staff cannot create or read internal notes';
+ end if;
+end $test$;
+
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
+do $test$
+declare
+ v_ticket uuid;
+begin
+ if (select count(*) from public.library_resources where id='b0000000-0000-4000-8000-00000000000b')<>1 then
+  raise exception 'Active student cannot read published institutional library resource';
+ end if;
+ if (select count(*) from public.library_resources where id='c0000000-0000-4000-8000-00000000000c')<>0 then
+  raise exception 'Student can read staff-only library resource';
+ end if;
+ if (select count(*) from storage.objects where bucket_id='institutional-library' and name='30000000-0000-4000-8000-000000000003/ci-test.pdf')<>1 then
+  raise exception 'Student cannot read the published institutional library file';
+ end if;
+ select id into v_ticket from public.student_support_tickets where subject='CI support test';
+ if (select count(*) from public.student_support_messages where ticket_id=v_ticket and internal_note)<>0 then
+  raise exception 'Student can read staff-only internal support notes';
+ end if;
+end $test$;
+reset role;
+rollback;
