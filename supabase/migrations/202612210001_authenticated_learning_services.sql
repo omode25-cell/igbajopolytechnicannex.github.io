@@ -83,6 +83,7 @@ with check (exists(select 1 from public.exam_assessments a where a.id=assessment
 -- Course-scope helpers also require the institutional profile to remain active.
 create or replace function public.is_assigned_lecturer(target_course uuid, target_session uuid)
 returns boolean language sql stable security definer set search_path=public
+set row_security=off
 as $fn$
  select exists(
   select 1 from public.lecturer_course_assignments lca
@@ -92,6 +93,7 @@ as $fn$
 $fn$;
 create or replace function public.is_enrolled_student(target_course uuid, target_session uuid)
 returns boolean language sql stable security definer set search_path=public
+set row_security=off
 as $fn$
  select exists(
   select 1 from public.course_enrollments e
@@ -102,16 +104,19 @@ as $fn$
 $fn$;
 create or replace function public.is_current_user_student_record(p_student_id uuid)
 returns boolean language sql stable security definer set search_path=public
+set row_security=off
 as $fn$
  select exists(select 1 from public.student_records s join public.profiles p on p.id=s.user_id and p.is_active=true where s.id=p_student_id and s.user_id=auth.uid())
 $fn$;
 create or replace function public.is_assigned_lecturer_for_assessment(p_assessment_id uuid)
 returns boolean language sql stable security definer set search_path=public
+set row_security=off
 as $fn$
  select exists(select 1 from public.exam_assessments e where e.id=p_assessment_id and public.is_assigned_lecturer(e.course_id,e.session_id))
 $fn$;
 create or replace function public.is_assigned_lecturer_for_exam_attempt(p_attempt_id uuid)
 returns boolean language sql stable security definer set search_path=public
+set row_security=off
 as $fn$
  select exists(
   select 1 from public.exam_attempts x join public.exam_assessments e on e.id=x.assessment_id
@@ -140,6 +145,7 @@ for select to authenticated using (
 -- Students cannot directly select exam_questions: answer keys remain private.
 create or replace function public.start_exam_attempt(p_assessment_id uuid)
 returns uuid language plpgsql security definer set search_path=public
+set row_security=off
 as $fn$
 declare v_student uuid; v_assessment public.exam_assessments%rowtype; v_attempt uuid;
 begin
@@ -174,6 +180,7 @@ begin
 end $$;
 create or replace function public.save_exam_attempt_answers(p_attempt_id uuid,p_answers jsonb)
 returns jsonb language plpgsql security definer set search_path=public
+set row_security=off
 as $fn$
 declare v_student uuid; v_assessment uuid; v_expiry timestamptz; v_status text; v_item jsonb; v_q public.exam_questions%rowtype; v_choice integer; v_count integer:=0;
 begin
@@ -304,11 +311,13 @@ create table if not exists public.library_resources (
 );
 create or replace function public.is_active_institutional_user()
 returns boolean language sql stable security definer set search_path=public
+set row_security=off
 as $fn$
  select exists(select 1 from public.profiles p where p.id=auth.uid() and p.is_active=true)
 $fn$;
 create or replace function public.is_current_user_support_staff()
 returns boolean language sql stable security definer set search_path=public
+set row_security=off
 as $fn$
  select exists(
   select 1 from public.profiles p
@@ -323,12 +332,14 @@ grant execute on function public.is_current_user_support_staff() to authenticate
 
 create or replace function public.is_current_user_library_manager()
 returns boolean language sql stable security definer set search_path=public
+set row_security=off
 as $fn$
  select exists(select 1 from public.profiles p where p.id=auth.uid() and p.is_active=true
   and p.role=any(array['lecturer','registrar','ict_admin','super_admin']::public.app_role[]))
 $fn$;
 create or replace function public.is_current_user_library_admin()
 returns boolean language sql stable security definer set search_path=public
+set row_security=off
 as $fn$
  select exists(select 1 from public.profiles p where p.id=auth.uid() and p.is_active=true
   and p.role=any(array['registrar','ict_admin','super_admin']::public.app_role[]))
