@@ -180,11 +180,13 @@ begin
  update public.exam_attempts set status='submitted',submitted_at=now(),score=v_score,total_points=v_total where id=p_attempt_id;
  return jsonb_build_object('submitted',true,'score',v_score,'total_points',v_total);
 end $$;
-revoke all on function public.start_exam_attempt(uuid) from public;
-revoke all on function public.get_exam_attempt_questions(uuid) from public;
-revoke all on function public.submit_exam_attempt(uuid,jsonb) from public;
+revoke all on function public.start_exam_attempt(uuid) from public, anon;
+revoke all on function public.get_exam_attempt_questions(uuid) from public, anon;
+revoke all on function public.save_exam_attempt_answers(uuid,jsonb) from public, anon;
+revoke all on function public.submit_exam_attempt(uuid,jsonb) from public, anon;
 grant execute on function public.start_exam_attempt(uuid) to authenticated;
 grant execute on function public.get_exam_attempt_questions(uuid) to authenticated;
+grant execute on function public.save_exam_attempt_answers(uuid,jsonb) to authenticated;
 grant execute on function public.submit_exam_attempt(uuid,jsonb) to authenticated;
 create table if not exists public.course_discussions (
   id uuid primary key default gen_random_uuid(),
