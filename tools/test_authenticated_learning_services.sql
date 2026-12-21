@@ -21,11 +21,13 @@ begin
 
   if has_function_privilege('anon','public.start_exam_attempt(uuid)','EXECUTE')
      or has_function_privilege('anon','public.get_exam_attempt_questions(uuid)','EXECUTE')
+     or has_function_privilege('anon','public.save_exam_attempt_answers(uuid,jsonb)','EXECUTE')
      or has_function_privilege('anon','public.submit_exam_attempt(uuid,jsonb)','EXECUTE') then
     raise exception 'Anonymous role can execute an examination RPC';
   end if;
   if not has_function_privilege('authenticated','public.start_exam_attempt(uuid)','EXECUTE')
      or not has_function_privilege('authenticated','public.get_exam_attempt_questions(uuid)','EXECUTE')
+     or not has_function_privilege('authenticated','public.save_exam_attempt_answers(uuid,jsonb)','EXECUTE')
      or not has_function_privilege('authenticated','public.submit_exam_attempt(uuid,jsonb)','EXECUTE') then
     raise exception 'Authenticated role is missing examination RPC execution';
   end if;
