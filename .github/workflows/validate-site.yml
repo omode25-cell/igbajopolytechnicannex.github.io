@@ -76,6 +76,11 @@ jobs:
           create function storage.foldername(path text) returns text[]
           language sql immutable
           as $fn$ select string_to_array(path, '/') $fn$;
+          grant usage on schema public, auth, storage to anon, authenticated;
+          alter default privileges in schema public grant select, insert, update, delete on tables to anon, authenticated;
+          alter default privileges in schema public grant usage, select on sequences to authenticated;
+          alter default privileges in schema storage grant select, insert, update, delete on tables to authenticated;
+          grant select, insert, update, delete on all tables in schema storage to authenticated;
           SQL
           for migration in supabase/migrations/*.sql; do
             echo "Applying $migration"
