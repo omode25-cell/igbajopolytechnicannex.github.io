@@ -35,9 +35,10 @@ begin
   if exists (
     select 1 from pg_policies
     where schemaname='public' and tablename='exam_questions'
-      and cmd='SELECT' and 'authenticated'=any(roles)
+      and cmd in ('SELECT','ALL') and 'authenticated'=any(roles)
+      and (qual is null or (position('is_assigned_lecturer' in qual)=0 and position('has_any_role' in qual)=0))
   ) then
-    raise exception 'Students may be able to select examination answer keys';
+    raise exception 'An unrestricted examination question policy could expose answer keys';
   end if;
 
   select qual into v_def from pg_policies
