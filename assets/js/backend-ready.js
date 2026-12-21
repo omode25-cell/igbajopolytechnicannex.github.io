@@ -969,7 +969,7 @@
         "lecturer_course_assignments","course_registration_windows","timetable_entries",
         "academic_notices","course_assignments","assignment_submissions","fee_assessments",
         "payment_records","attendance_sessions","attendance_records","academic_progression",
-        "academic_document_issues","student_service_requests","course_learning_units","exam_assessments","exam_questions","exam_attempts","exam_responses","course_discussions","course_discussion_replies","library_resources","student_support_tickets","student_support_messages","audit_logs"
+        "academic_document_issues","student_service_requests","course_learning_units","course_learning_progress","exam_assessments","exam_questions","exam_attempts","exam_responses","course_discussions","course_discussion_replies","library_resources","student_support_tickets","student_support_messages","audit_logs"
       ];
       const checks = await Promise.all(requiredTables.map(async table => {
         const { error } = await state.client.from(table).select("id", { head: true, count: "exact" });
