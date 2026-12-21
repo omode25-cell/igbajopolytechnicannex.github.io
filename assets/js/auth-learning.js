@@ -1,6 +1,6 @@
 (()=>{"use strict";
 const $=id=>document.getElementById(id),show=(id,on)=>{const node=$(id);node.hidden=!on;node.classList.toggle("hidden",!on);},say=(id,s)=>$(id).textContent=s;
-let role="",courses=[],attemptId=null,questions=[],attemptTimer=null,answerSaveTimer=null,answerSaveInFlight=Promise.resolve(),supportSearchTimer=null,assessmentRows=[],editingQuestionId=null,supportQueueRows=[],libraryOffset=0,libraryHasMore=false;
+let role="",courses=[],attemptId=null,questions=[],attemptTimer=null,answerSaveTimer=null,answerSaveInFlight=Promise.resolve(),attemptSubmissionInFlight=false,supportSearchTimer=null,assessmentRows=[],editingQuestionId=null,supportQueueRows=[],libraryOffset=0,libraryHasMore=false;
 const staffRoles=["admissions_officer","registrar","bursar","ict_admin","super_admin"];
 const student=()=>role==="student",lecturer=()=>role==="lecturer"||role==="super_admin",support=()=>staffRoles.includes(role),moderator=()=>lecturer()||["registrar"].includes(role),libraryManager=()=>["lecturer","registrar","ict_admin","super_admin"].includes(role);
 const checked=async p=>{const r=await p;if(r&&r.error)throw r.error;return r&&Object.prototype.hasOwnProperty.call(r,"data")?r.data:r;};
@@ -77,21 +77,22 @@ async function openAttempt(id,title,instructions,expiresAt){
  show("alsAttemptArea",true);startAttemptTimer(expiresAt);
 }
 async function submitActiveAttempt(automatic=false){
- if(!attemptId)return;
+ if(!attemptId||attemptSubmissionInFlight)return;
  if(!automatic&&!confirm("Submit this examination? You cannot reopen this attempt."))return;
  if(answerSaveTimer){clearTimeout(answerSaveTimer);answerSaveTimer=null;}
+ attemptSubmissionInFlight=true;
  const id=attemptId,b=$("alsAttemptForm").querySelector("button[type=submit]");
- b.disabled=true;
+ b.disabled=true;$("alsQuestions").querySelectorAll("input").forEach(input=>input.disabled=true);
  await answerSaveInFlight.catch(()=>{});
  const answers=questions.flatMap(q=>{const v=document.querySelector('input[name="q_'+q.id+'"]:checked');return v?[{question_id:q.id,selected_option:Number(v.value)}]:[];});
  try{
   const r=await checked(IgbajoBackend.submitExamAttempt(id,answers));
   if(r.status==="expired"){say("alsAttemptMessage","The server has closed this attempt because its time expired.");}
-  else if(r.submitted===false){say("alsAttemptMessage",r.message||"The attempt could not be submitted.");b.disabled=false;return;}
+  else if(r.submitted===false){say("alsAttemptMessage",r.message||"The attempt could not be submitted.");attemptSubmissionInFlight=false;b.disabled=false;$("alsQuestions").querySelectorAll("input").forEach(input=>input.disabled=false);return;}
   else say("alsAttemptMessage","Submitted successfully. Score: "+r.score+" / "+r.total_points);
-  attemptId=null;if(attemptTimer)clearInterval(attemptTimer);attemptTimer=null;
+  attemptId=null;attemptSubmissionInFlight=false;if(attemptTimer)clearInterval(attemptTimer);attemptTimer=null;
   show("alsAttemptArea",false);await loadExams();
- }catch(err){say("alsAttemptMessage",(automatic?"Automatic submission could not complete: ":"Submission failed: ")+err.message);b.disabled=false;}
+ }catch(err){attemptSubmissionInFlight=false;say("alsAttemptMessage",(automatic?"Automatic submission could not complete: ":"Submission failed: ")+err.message);b.disabled=false;$("alsQuestions").querySelectorAll("input").forEach(input=>input.disabled=false);}
 }
 function startAttemptTimer(expiresAt){
  if(attemptTimer)clearInterval(attemptTimer);
