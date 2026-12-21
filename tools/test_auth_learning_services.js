@@ -21,6 +21,7 @@ const checks=[
  ["attempt answers are autosaved through a server RPC",js.includes("saveExamAttemptAnswers")&&adapter.includes("save_exam_attempt_answers")],
  ["attempt expiry uses the server-issued expiry timestamp",js.includes("getExamAttemptDetails")&&adapter.includes("expires_at")],
  ["attempt expiry automatically submits the current answers",js.includes("submitActiveAttempt(true)")&&js.includes("Time is up")],
+ ["autosave completes before final submission",js.includes("await answerSaveInFlight.catch")],
  ["students cannot start a second concurrent examination",js.includes("activeAttempt")&&migration.includes("Another examination attempt is already in progress")],
  ["exam starts are serialized per student",migration.includes("hashtextextended(v_student::text, 0)")],
  ["active attempts cannot be accidentally switched",js.includes("Finish or submit your current examination")&&js.includes("timer continues")],
