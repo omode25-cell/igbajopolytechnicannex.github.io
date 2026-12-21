@@ -9,7 +9,27 @@ const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=
 const btn=(txt,fn,cls)=>{const b=el("button",cls||"",txt);b.type="button";b.addEventListener("click",fn);return b;};
 const card=(title,body)=>{const n=el("article","als-item");n.append(el("h4","",title),el("p","",body));return n;};
 const fill=(id,items,label)=>{const s=$(id);s.replaceChildren(new Option(label,""));items.forEach(x=>s.add(new Option(x.label,x.value)));};
-async function init(){const r=await IgbajoBackend.readiness();if(!r.configured)msg("Supabase is not configured. The authenticated services are unavailable; Learning Hub preview data remains separate.");else if(!r.database)msg(r.message,"error");else msg(r.message);}
+async function init(){
+ const r=await IgbajoBackend.readiness();
+ if(!r.configured){msg("Supabase is not configured. The authenticated services are unavailable; Learning Hub preview data remains separate.");return;}
+ if(!r.database){msg(r.message,"error");return;}
+ msg(r.message);
+ const session=await IgbajoBackend.getSession();
+ if(session.error)throw session.error;
+ if(session.data?.session)await activateWorkspace();
+}
+async function activateWorkspace(){
+ const p=await checked(IgbajoBackend.getMyProfile());
+ if(!p?.is_active)throw Error("Your institutional profile is inactive. Contact ICT.");
+ role=p.role;
+ if(!student()&&!lecturer()&&!support())throw Error("Your institutional role does not have access to these learning services.");
+ $("alsName").textContent=p.full_name||p.email;
+ $("alsRole").textContent="Role: "+role;
+ show("alsAuth",false);show("alsWorkspace",true);show("alsSignout",true);
+ show("alsLibraryCreate",libraryManager());show("alsDiscussionCreate",student()||lecturer());
+ msg("Signed in. Database row-level security remains the authority for every operation.","success");
+ await loadCourses();tab("exams");
+}
 async function loadCourses(){if(student()){const s=await checked(IgbajoBackend.getMyStudentRecord());if(!s)throw Error("No active student record is linked to this account.");const rows=await checked(IgbajoBackend.getMyCourseContexts());courses=rows.map(x=>({value:x.course_id+"|"+x.session_id,label:(x.courses?.code||"Course")+" · "+(x.courses?.title||"")}));}else if(lecturer()){const rows=await checked(IgbajoBackend.listMyAssignedCourses());courses=rows.map(x=>({value:x.course_id+"|"+x.session_id,label:(x.courses?.code||"Course")+" · "+(x.courses?.title||"")}));}fill("alsDiscussionCourse",courses,"Choose course");fill("alsExamCourse",courses,"Choose course");}
 function tab(name){document.querySelectorAll(".als-tabs button").forEach(b=>b.classList.toggle("active",b.dataset.tab===name));document.querySelectorAll(".als-panel").forEach(p=>p.hidden=p.id!=="als-"+name);({exams:loadExams,discussions:loadDiscussions,library:loadLibrary,support:loadSupport}[name]||(()=>{}))().catch(e=>msg(e.message,"error"));}
 async function loadExams(){
@@ -139,7 +159,7 @@ async function loadSupport(){
 $("alsTicketCreate").addEventListener("submit",async e=>{e.preventDefault();try{const r=await checked(IgbajoBackend.createSupportTicket({category:$("alsTicketCategory").value,subject:$("alsTicketSubject").value,description:$("alsTicketDescription").value,priority:$("alsTicketPriority").value}));say("alsTicketMessage","Ticket submitted: "+r.ticket_number);e.target.reset();await loadSupport();}catch(err){say("alsTicketMessage",err.message);}});
 $("alsRefreshDiscussions").addEventListener("click",()=>loadDiscussions().catch(e=>msg(e.message,"error")));$("alsRefreshQueue").addEventListener("click",()=>loadQueue().catch(e=>msg(e.message,"error")));$("alsQueueStatus").addEventListener("change",()=>loadQueue().catch(e=>msg(e.message,"error")));$("alsQueueSearch").addEventListener("input",()=>loadQueue().catch(e=>msg(e.message,"error")));
 document.querySelectorAll(".als-tabs button").forEach(b=>b.addEventListener("click",()=>tab(b.dataset.tab)));
-$("alsLogin").addEventListener("submit",async e=>{e.preventDefault();try{const r=await IgbajoBackend.signIn({email:$("alsEmail").value,password:$("alsPassword").value});if(r.error)throw r.error;const p=await IgbajoBackend.getMyProfile();if(p.error)throw p.error;if(!p.data?.is_active)throw Error("Your institutional profile is inactive. Contact ICT.");role=p.data.role;$("alsName").textContent=p.data.full_name||p.data.email;$("alsRole").textContent="Role: "+role;show("alsAuth",false);show("alsWorkspace",true);show("alsSignout",true);show("alsLibraryCreate",libraryManager());show("alsDiscussionCreate",student()||lecturer());if(!student()&&!lecturer()&&!support()){msg("Signed in, but your role has no access to these services.","error");return;}msg("Signed in. Database row-level security remains the authority for every operation.","success");await loadCourses();tab("exams");}catch(err){msg(err.message,"error");}});
+$("alsLogin").addEventListener("submit",async e=>{e.preventDefault();const submit=e.target.querySelector('button[type="submit"]');submit.disabled=true;try{const r=await IgbajoBackend.signIn({email:$("alsEmail").value,password:$("alsPassword").value});if(r.error)throw r.error;await activateWorkspace();}catch(err){msg(err.message,"error");}finally{submit.disabled=false;}});
 $("alsSignout").addEventListener("click",async()=>{await IgbajoBackend.signOut();location.reload();});
 init().catch(e=>msg(e.message,"error"));
 })();
