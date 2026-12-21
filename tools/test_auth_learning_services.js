@@ -64,7 +64,9 @@ const checks=[
  ["lecturer workspace restores a valid active staff session after refresh",lecturerWorkspace.includes("session.data?.session")&&lecturerWorkspace.includes("await enterWorkspace(profile.data)")&&lecturerWorkspace.includes("profile.is_active")],
  ["Registry workspace restores a valid active staff session after refresh",registryWorkspace.includes("session.data?.session")&&registryWorkspace.includes("await enterWorkspace(profile.data)")&&registryWorkspace.includes("profile.is_active")],
  ["ICT workspace restores a valid active staff session after refresh",ictWorkspace.includes("session.data?.session")&&ictWorkspace.includes("await enterWorkspace(profile.data)")&&ictWorkspace.includes("profile.is_active")],
- ["staff role checks reject inactive or unauthorised profiles",["lecturerWorkspace","registryWorkspace","ictWorkspace"].every(name=>({lecturerWorkspace,registryWorkspace,ictWorkspace})[name].includes("profile.is_active")&&({lecturerWorkspace,registryWorkspace,ictWorkspace})[name].includes("not active or authorised"))]
+ ["staff role checks reject inactive or unauthorised profiles",["lecturerWorkspace","registryWorkspace","ictWorkspace"].every(name=>({lecturerWorkspace,registryWorkspace,ictWorkspace})[name].includes("profile.is_active")&&({lecturerWorkspace,registryWorkspace,ictWorkspace})[name].includes("not active or authorised"))],
+ ["Admissions Officer view avoids Registry-only result, verification and student-service queries",registryWorkspace.includes("const restricted=staffRole==='admissions_officer'")&&registryWorkspace.includes("if(restricted){$('matriculation').classList.add('hidden');return;}")],
+ ["Admissions Officer access is limited to admissions panels",registryWorkspace.includes("['results','verification','serviceRequests'].forEach")&&registryWorkspace.includes("staffRole=profile.role")]
 ];
 for(const [name,ok] of checks){assert.ok(ok,name);process.stdout.write("PASS "+name+"\n");}
 process.stdout.write("PASS "+usedIds.size+" page element references and "+usedMethods.size+" backend adapter methods\n");
