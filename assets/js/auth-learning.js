@@ -39,7 +39,9 @@ async function loadExams(){
  if(student()){
   const [available,history]=await Promise.all([checked(IgbajoBackend.listMyExamAssessments()),checked(IgbajoBackend.listMyExamAttempts())]);
   $("alsAssessmentList").replaceChildren();
-  available.forEach(a=>{const c=card(a.title,(a.courses?.code||"Course")+" · "+a.duration_minutes+" minutes · "+(a.instructions||""));c.append(btn("Start examination",()=>start(a).catch(e=>msg(e.message,"error"))));$("alsAssessmentList").append(c);});
+  const activeAttempt=history.find(x=>x.status==="in_progress"&&new Date(x.expires_at).getTime()>Date.now());
+  if(activeAttempt)$("alsAssessmentList").append(el("p","als-feedback","You have an examination in progress. Resume it from your history before starting another."));
+  available.forEach(a=>{const c=card(a.title,(a.courses?.code||"Course")+" · "+a.duration_minutes+" minutes · "+(a.instructions||""));const startButton=btn("Start examination",()=>start(a).catch(e=>msg(e.message,"error")));startButton.disabled=Boolean(activeAttempt);if(activeAttempt)startButton.title="Resume your active examination first.";c.append(startButton);$("alsAssessmentList").append(c);});
   if(!available.length)$("alsAssessmentList").append(el("p","muted","No published assessments are available for your enrolled courses."));
   $("alsAttemptHistory").replaceChildren();
   history.forEach(x=>{const c=card(x.exam_assessments?.title||"Assessment",x.status+" · "+(x.submitted_at?new Date(x.submitted_at).toLocaleString():"Started "+new Date(x.started_at).toLocaleString())+" · Score "+(x.score??"—")+"/"+(x.total_points??"—"));if(x.status==="in_progress")c.append(btn("Resume attempt",()=>resumeAttempt(x).catch(e=>msg(e.message,"error"))));$("alsAttemptHistory").append(c);});
@@ -72,13 +74,30 @@ async function openAttempt(id,title,instructions,expiresAt){
  host.onchange=()=>{if(answerSaveTimer)clearTimeout(answerSaveTimer);answerSaveTimer=setTimeout(async()=>{if(!attemptId)return;const answers=questions.flatMap(q=>{const v=host.querySelector('input[name="q_'+q.id+'"]:checked');return v?[{question_id:q.id,selected_option:Number(v.value)}]:[];});if(!answers.length)return;say("alsAttemptMessage","Saving your answers securely…");try{const saved=await checked(IgbajoBackend.saveExamAttemptAnswers(attemptId,answers));say("alsAttemptMessage",saved.status==="expired"?"The examination time has expired.":"Answers saved securely ("+saved.saved_count+").");}catch(err){say("alsAttemptMessage","Answer save failed: "+err.message);}},650);};
  show("alsAttemptArea",true);startAttemptTimer(expiresAt);
 }
+async function submitActiveAttempt(automatic=false){
+ if(!attemptId)return;
+ if(!automatic&&!confirm("Submit this examination? You cannot reopen this attempt."))return;
+ if(answerSaveTimer){clearTimeout(answerSaveTimer);answerSaveTimer=null;}
+ const id=attemptId,b=$("alsAttemptForm").querySelector("button[type=submit]");
+ b.disabled=true;
+ const answers=questions.flatMap(q=>{const v=document.querySelector('input[name="q_'+q.id+'"]:checked');return v?[{question_id:q.id,selected_option:Number(v.value)}]:[];});
+ try{
+  const r=await checked(IgbajoBackend.submitExamAttempt(id,answers));
+  if(r.status==="expired"){say("alsAttemptMessage","The server has closed this attempt because its time expired.");}
+  else if(r.submitted===false){say("alsAttemptMessage",r.message||"The attempt could not be submitted.");b.disabled=false;return;}
+  else say("alsAttemptMessage","Submitted successfully. Score: "+r.score+" / "+r.total_points);
+  attemptId=null;if(attemptTimer)clearInterval(attemptTimer);attemptTimer=null;
+  show("alsAttemptArea",false);await loadExams();
+ }catch(err){say("alsAttemptMessage",(automatic?"Automatic submission could not complete: ":"Submission failed: ")+err.message);b.disabled=false;}
+}
 function startAttemptTimer(expiresAt){
  if(attemptTimer)clearInterval(attemptTimer);
- const tick=()=>{const left=Math.max(0,expiresAt-Date.now()),mins=Math.floor(left/60000),secs=Math.floor((left%60000)/1000);say("alsAttemptExpiry","Time remaining · "+String(mins).padStart(2,"0")+":"+String(secs).padStart(2,"0"));if(left===0){say("alsAttemptMessage","The displayed time has ended. The server will enforce expiry when you submit.");clearInterval(attemptTimer);attemptTimer=null;}};
- tick();attemptTimer=setInterval(tick,1000);
+ let expiryHandled=false;
+ const tick=()=>{const left=Math.max(0,expiresAt-Date.now()),mins=Math.floor(left/60000),secs=Math.floor((left%60000)/1000);say("alsAttemptExpiry","Time remaining · "+String(mins).padStart(2,"0")+":"+String(secs).padStart(2,"0"));if(left===0&&!expiryHandled){expiryHandled=true;clearInterval(attemptTimer);attemptTimer=null;say("alsAttemptMessage","Time is up. Submitting your saved answers…");submitActiveAttempt(true);}};
+ tick();if(!expiryHandled)attemptTimer=setInterval(tick,1000);
 }
 window.addEventListener("beforeunload",e=>{if(attemptId){e.preventDefault();e.returnValue="An examination attempt is in progress.";}});
-$("alsAttemptForm").addEventListener("submit",async e=>{e.preventDefault();if(!attemptId)return;const answers=questions.flatMap(q=>{const v=document.querySelector('input[name="q_'+q.id+'"]:checked');return v?[{question_id:q.id,selected_option:Number(v.value)}]:[];});if(!confirm("Submit "+answers.length+" answered question(s)? You cannot reopen this attempt."))return;if(answerSaveTimer)clearTimeout(answerSaveTimer);answerSaveTimer=null;const b=e.target.querySelector("button[type=submit]");b.disabled=true;try{const r=await checked(IgbajoBackend.submitExamAttempt(attemptId,answers));if(r.status==="expired")say("alsAttemptMessage",r.message||"This attempt has expired.");else say("alsAttemptMessage","Submitted. Score: "+r.score+" / "+r.total_points);attemptId=null;if(attemptTimer)clearInterval(attemptTimer);attemptTimer=null;show("alsAttemptArea",false);await loadExams();}catch(err){say("alsAttemptMessage",err.message);b.disabled=false;}});
+$("alsAttemptForm").addEventListener("submit",async e=>{e.preventDefault();await submitActiveAttempt(false);});
 $("alsExamCreate").addEventListener("submit",async e=>{e.preventDefault();try{const [courseId,sessionId]=$("alsExamCourse").value.split("|");const row=await checked(IgbajoBackend.createExamAssessment({courseId,sessionId,title:$("alsExamTitle").value,instructions:$("alsExamInstructions").value,durationMinutes:$("alsExamDuration").value,attemptLimit:$("alsExamAttempts").value,passMark:$("alsExamPass").value,availableFrom:$("alsExamFrom").value?new Date($("alsExamFrom").value).toISOString():null,availableUntil:$("alsExamUntil").value?new Date($("alsExamUntil").value).toISOString():null,status:"draft"}));say("alsExamCreateMessage","Draft created. Add and review questions, then publish it.");e.target.reset();await loadExams();$("alsManageAssessment").value=row.id;await loadQuestionBank();}catch(err){say("alsExamCreateMessage",err.message);}});
 $("alsQuestionForm").addEventListener("submit",async e=>{e.preventDefault();try{const id=$("alsManageAssessment").value;if(!id)throw Error("Choose a draft assessment first.");const opts=$("alsQuestionOptions").value.split("\n").map(x=>x.trim()).filter(Boolean),correct=Number($("alsCorrectOption").value)-1;if(opts.length<2||opts.length>8||correct<0||correct>=opts.length)throw Error("Provide 2–8 options and a valid correct option number.");const payload={prompt:$("alsQuestionPrompt").value,options:opts,correctOption:correct,points:$("alsQuestionPoints").value,explanation:$("alsQuestionExplanation").value};if(editingQuestionId){await checked(IgbajoBackend.updateExamQuestion({...payload,questionId:editingQuestionId}));say("alsQuestionMessage","Question updated.");}else{await checked(IgbajoBackend.addExamQuestion({assessmentId:id,...payload}));say("alsQuestionMessage","Question added.");}editingQuestionId=null;e.target.reset();$("alsSaveQuestion").textContent="Add question";show("alsCancelQuestionEdit",false);await loadQuestionBank();}catch(err){say("alsQuestionMessage",err.message);}});
 $("alsCancelQuestionEdit").addEventListener("click",()=>{editingQuestionId=null;$("alsQuestionForm").reset();$("alsSaveQuestion").textContent="Add question";show("alsCancelQuestionEdit",false);});
