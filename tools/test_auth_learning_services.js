@@ -13,8 +13,10 @@ const usedMethods=new Set([...js.matchAll(/IgbajoBackend\.([A-Za-z_]\w*)/g)].map
 const missingMethods=[...usedMethods].filter(name=>!exported.has(name));
 assert.deepEqual(missingMethods,[],"all interface calls must map to exported backend methods");
 const checks=[
+ ["native hidden attributes are toggled correctly",js.includes("node.hidden=!on")],
+ ["authenticated sessions are restored",js.includes("session.data?.session")&&js.includes("activateWorkspace()")],
  ["student attempt resume is available",js.includes("resumeAttempt(x)")],
- ["attempt answers are autosaved through a server RPC",js.includes("saveExamAttemptAnswers")],
+ ["attempt answers are autosaved through a server RPC",js.includes("saveExamAttemptAnswers")&&adapter.includes("save_exam_attempt_answers")],
  ["attempt expiry is displayed and server-enforced",js.includes("startAttemptTimer")&&js.includes("server will enforce expiry")],
  ["lecturers create draft assessments first",js.includes('status:"draft"')],
  ["assessment publication is explicit",js.includes('updateExamAssessmentStatus(id,"published")')],
