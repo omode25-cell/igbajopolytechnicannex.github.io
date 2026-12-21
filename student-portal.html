@@ -55,18 +55,18 @@ $('signup').addEventListener('submit',async e=>{e.preventDefault();try{const r=a
 $('signout').addEventListener('click',async()=>{try{const r=await IgbajoBackend.signOut();if(r.error)throw r.error;show($('dashboard'),false);show($('auth'),true);show($('signout'),false);msg('You have signed out.');}catch(x){err(x);}});
 async function loadDashboard(){
  show($('auth'),false);show($('dashboard'),true);show($('signout'),true);
- const [student,applications,programmes,documents,enrol,windows,assignments,learningUnits,learningProgress,results,timetable,requests,attendance,serviceRequests,notices,applicantDetails,requirements]=await Promise.all([
+ const [student,applications,programmes,documents,enrol,windows,assignments,assignmentSubmissions,learningUnits,learningProgress,results,timetable,requests,attendance,serviceRequests,notices,applicantDetails,requirements]=await Promise.all([
  IgbajoBackend.getMyStudentRecord(),IgbajoBackend.listMyApplications(),IgbajoBackend.listPublicProgrammes(),
  IgbajoBackend.listMyDocuments(),IgbajoBackend.listMyEnrollments(),IgbajoBackend.listOpenRegistrationWindows(),
- IgbajoBackend.listMyAssignments(),IgbajoBackend.listMyLearningUnits(),IgbajoBackend.listMyLearningProgress(),IgbajoBackend.listMyResults(),IgbajoBackend.listMyTimetable(),IgbajoBackend.listMyVerificationRequests(),IgbajoBackend.listMyAttendance(),IgbajoBackend.listStudentServiceRequests(),IgbajoBackend.listAcademicNotices(),IgbajoBackend.getMyApplicantDetails(),IgbajoBackend.listApplicationDocumentRequirements()
+ IgbajoBackend.listMyAssignments(),IgbajoBackend.listMyAssignmentSubmissions(),IgbajoBackend.listMyLearningUnits(),IgbajoBackend.listMyLearningProgress(),IgbajoBackend.listMyResults(),IgbajoBackend.listMyTimetable(),IgbajoBackend.listMyVerificationRequests(),IgbajoBackend.listMyAttendance(),IgbajoBackend.listStudentServiceRequests(),IgbajoBackend.listAcademicNotices(),IgbajoBackend.getMyApplicantDetails(),IgbajoBackend.listApplicationDocumentRequirements()
  ]);
- for(const r of [student,applications,programmes,documents,enrol,windows,assignments,learningUnits,learningProgress,results,timetable,requests,attendance,serviceRequests,notices,applicantDetails,requirements]) if(r.error)throw r.error;
+ for(const r of [student,applications,programmes,documents,enrol,windows,assignments,assignmentSubmissions,learningUnits,learningProgress,results,timetable,requests,attendance,serviceRequests,notices,applicantDetails,requirements]) if(r.error)throw r.error;
  requirementsCache=requirements.data||[];renderApplications(applications.data||[]);renderProgrammeOptions(programmes.data||[]);renderDocuments(documents.data||[]);renderCampusNotices(notices.data||[]);populateApplicantDetails(applicantDetails.data||{});
  if(!student.data){show($('applicantDetailsPanel'),true);show($('applicantAdmissionsPanel'),true);$('studentName').textContent='Applicant workspace';$('studentSummary').textContent='Your account is active, but it is not yet linked to an approved student record. You can save an application draft and upload supporting documents. The Registry must validate and convert an admitted applicant into a student record.';show($('academicGrid'),false);return;}
  show($('applicantDetailsPanel'),false);show($('applicantAdmissionsPanel'),false);show($('academicGrid'),true);
  const s=student.data;$('studentName').textContent='Welcome to your academic workspace';
  $('studentSummary').textContent='Matriculation number: '+s.matric_number+' · Level: '+(s.current_level||'Pending')+' · Status: '+s.academic_status+' · Programme: '+(s.programmes?.title||'Not assigned');
- renderEnrolments(enrol.data||[]);renderAssignments(assignments.data||[]);renderLearningUnits(learningUnits.data||[],learningProgress.data||[]);renderResults(results.data||[],enrol.data||[]);renderTimetable(timetable.data||[]);renderRequests(requests.data||[]);renderAttendance(attendance.data||[]);renderServiceRequests(serviceRequests.data||[]);
+ renderEnrolments(enrol.data||[]);renderAssignments(assignments.data||[],assignmentSubmissions.data||[]);renderLearningUnits(learningUnits.data||[],learningProgress.data||[]);renderResults(results.data||[],enrol.data||[]);renderTimetable(timetable.data||[]);renderRequests(requests.data||[]);renderAttendance(attendance.data||[]);renderServiceRequests(serviceRequests.data||[]);
  const issued=await IgbajoBackend.listAcademicDocumentIssues();if(issued.error)throw issued.error;renderIssuedDocuments(issued.data||[]);
  renderRegistration(windows.data||[],s);
 }
@@ -78,7 +78,46 @@ function renderProgrammeOptions(rows){const p=$('programme');p.replaceChildren()
 function renderDocuments(rows){const p=$('documentList');p.replaceChildren();if(!rows.length){node(p,'p','No documents uploaded.','muted');return;}rows.forEach(x=>{const d=node(p,'div','', 'portal-item');node(d,'strong',x.original_filename);node(d,'div',x.document_type+' · '+x.review_status,'muted');const b=node(d,'button','Open securely');b.addEventListener('click',async()=>{try{const u=await IgbajoBackend.getMyDocumentUrl(x.storage_path);if(u.error)throw u.error;window.open(u.data.signedUrl,'_blank','noopener');}catch(e){err(e);}});});}
 function renderEnrolments(rows){const p=$('enrolments');p.replaceChildren();if(!rows.length){node(p,'p','No registered courses found.');return;}rows.forEach(x=>{const d=node(p,'div','', 'portal-item');node(d,'strong',(x.courses?.code||'')+' — '+(x.courses?.title||'Course'));node(d,'div',(x.academic_sessions?.name||'')+' · '+(x.courses?.credit_units||0)+' units','muted');});}
 function renderRegistration(windows,student){const p=$('registration');p.replaceChildren();if(student.academic_status!=='active'){node(p,'p','Course registration is unavailable while your academic status is '+student.academic_status+'.');return;}if(!windows.length){node(p,'p','No registration window is currently open.');return;}IgbajoBackend.listActiveCourses().then(r=>{if(r.error)throw r.error;windows.forEach(w=>{const box=node(p,'div','', 'portal-item');node(box,'strong','Session registration');node(box,'div','Closes '+new Date(w.closes_at).toLocaleString(),'muted');const eligible=(r.data||[]).filter(course=>(!w.programme_id||w.programme_id===student.programme_id)&&(!w.level||w.level===student.current_level)&&(!course.programme_id||course.programme_id===student.programme_id)&&(!course.level||course.level===student.current_level)&&(!w.semester||!course.semester||w.semester===course.semester));if(!eligible.length){node(box,'p','No active courses match your programme, level and this registration window.');return;}const select=node(box,'select','');select.setAttribute('aria-label','Select eligible course');node(select,'option','Choose a course').value='';eligible.forEach(course=>{const o=node(select,'option',course.code+' — '+course.title+' ('+course.credit_units+' units)');o.value=course.id;});const b=node(box,'button','Register selected course');b.addEventListener('click',async()=>{try{if(!select.value)throw new Error('Select a course first.');const x=await IgbajoBackend.registerCourse({courseId:select.value,sessionId:w.session_id});if(x.error)throw x.error;msg('Course registration saved.','success');await loadDashboard();}catch(e){err(e);}});});}).catch(err);}
-function renderAssignments(rows){const p=$('assignments');p.replaceChildren();if(!rows.length){node(p,'p','No published assignments.');return;}rows.forEach(a=>{const d=node(p,'div','', 'portal-item');node(d,'strong',a.title);node(d,'p',a.instructions||'','muted');node(d,'small','Due: '+(a.due_at?new Date(a.due_at).toLocaleString():'Not specified'),'muted');const f=node(d,'form','');const t=node(f,'textarea','');t.required=true;t.placeholder='Write your response';const b=node(f,'button','Submit response');f.addEventListener('submit',async e=>{e.preventDefault();try{const r=await IgbajoBackend.submitAssignment({assignmentId:a.id,responseText:t.value});if(r.error)throw r.error;msg('Assignment response submitted.','success');b.disabled=true;t.disabled=true;}catch(x){err(x);}});});}
+function renderAssignments(rows,submissionRows=[]){
+ const p=$('assignments');p.replaceChildren();
+ if(!rows.length){node(p,'p','No published assignments.');return;}
+ const submissions=new Map(submissionRows.map(s=>[s.assignment_id,s]));
+ rows.forEach(a=>{
+  const d=node(p,'article','','portal-item'),prior=submissions.get(a.id);
+  node(d,'strong',(a.courses?.code||'Course')+' · '+a.title);
+  node(d,'p',a.instructions||'','muted');
+  node(d,'small','Due: '+(a.due_at?new Date(a.due_at).toLocaleString():'Not specified')+' · Maximum: '+Number(a.max_score||100)+' points','muted');
+  if(prior){
+   node(d,'p','Submitted '+new Date(prior.submitted_at).toLocaleString(),'success');
+   if(prior.score!==null&&prior.score!==undefined)node(d,'p','Mark: '+prior.score+' / '+Number(a.max_score||100),'portal-item');
+   else node(d,'p','Awaiting lecturer marking.','muted');
+   if(prior.feedback)node(d,'p','Lecturer feedback: '+prior.feedback,'muted');
+   if(prior.storage_path){
+    const open=node(d,'button','Prepare submitted file');
+    open.addEventListener('click',async()=>{try{open.disabled=true;const signed=await IgbajoBackend.getAssignmentSubmissionUrl(prior.storage_path);if(signed.error)throw signed.error;const link=node(d,'a','Open your submitted file');link.href=signed.data.signedUrl;link.target='_blank';link.rel='noopener noreferrer';link.className='text-link';open.remove();}catch(e){open.disabled=false;err(e);}});
+   }
+   return;
+  }
+  const f=node(d,'form',''),t=node(f,'textarea',''),file=node(f,'input','');
+  t.placeholder='Write your response (optional if you attach a file)';
+  t.maxLength=30000;
+  file.type='file';file.accept='.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.jpg,.jpeg,.png';
+  const hint=node(f,'small','Attach one file up to 25 MB (PDF, Office document, text, JPEG or PNG). You may also submit a written response.','muted');
+  const b=node(f,'button','Submit assignment');
+  f.addEventListener('submit',async e=>{
+   e.preventDefault();
+   try{
+    if(!t.value.trim()&&!file.files[0])throw new Error('Write a response or attach a file.');
+    b.disabled=true;b.textContent='Submitting…';
+    const r=await IgbajoBackend.submitAssignment({assignmentId:a.id,responseText:t.value,file:file.files[0]||null});
+    if(r.error)throw r.error;
+    msg('Assignment submitted. You can now track its marking and feedback here.','success');
+    const latest=await IgbajoBackend.listMyAssignmentSubmissions();if(latest.error)throw latest.error;
+    renderAssignments(rows,latest.data||[]);
+   }catch(x){b.disabled=false;b.textContent='Submit assignment';err(x);}
+  });
+ });
+}
 function renderLearningUnits(rows,progressRows=[]){
  const p=$('learningUnits');p.replaceChildren();
  if(!rows.length){node(p,'p','No published learning materials are available for your registered courses yet.','muted');return;}
