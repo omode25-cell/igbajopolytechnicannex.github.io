@@ -240,3 +240,46 @@ drop trigger if exists library_resources_updated_at on public.library_resources;
 create trigger library_resources_updated_at before update on public.library_resources for each row execute function public.set_updated_at();
 drop trigger if exists student_support_tickets_updated_at on public.student_support_tickets;
 create trigger student_support_tickets_updated_at before update on public.student_support_tickets for each row execute function public.set_updated_at();
+
+-- Prevent students from changing workflow state or assigning support cases to themselves.
+create or replace function public.guard_support_ticket_update()
+returns trigger language plpgsql security definer set search_path=public as $$
+begin
+ if old.requester_id=auth.uid() and not public.has_any_role(array['admissions_officer','registrar','bursar','ict_admin','super_admin']::public.app_role[]) then
+   if new.status is distinct from old.status or new.priority is distinct from old.priority
+      or new.assigned_to is distinct from old.assigned_to or new.resolution_note is distinct from old.resolution_note then
+     raise exception 'Requesters may add messages but cannot change support workflow fields';
+   end if;
+ end if;
+ return new;
+end $$;
+drop trigger if exists guard_support_ticket_update on public.student_support_tickets;
+create trigger guard_support_ticket_update before update on public.student_support_tickets
+for each row execute function public.guard_support_ticket_update();
+create policy "support staff add internal notes" on public.student_support_messages
+for insert to authenticated with check (
+  author_id=auth.uid() and internal_note=true
+  and public.has_any_role(array['admissions_officer','registrar','bursar','ict_admin','super_admin']::public.app_role[])
+);
+-- Restrict teaching-staff attempt visibility to their assigned courses.
+drop policy if exists "students read own exam attempts" on public.exam_attempts;
+create policy "students and assigned staff read exam attempts" on public.exam_attempts
+for select to authenticated using (
+ exists(select 1 from public.student_records s where s.id=student_id and s.user_id=auth.uid())
+ or exists(select 1 from public.exam_assessments a where a.id=assessment_id and public.is_assigned_lecturer(a.course_id,a.session_id))
+ or public.has_any_role(array['registrar','super_admin']::public.app_role[])
+);
+drop policy if exists "students read own exam responses" on public.exam_responses;
+create policy "students and assigned staff read exam responses" on public.exam_responses
+for select to authenticated using (
+ exists(select 1 from public.exam_attempts x join public.student_records s on s.id=x.student_id where x.id=attempt_id and s.user_id=auth.uid())
+ or exists(select 1 from public.exam_attempts x join public.exam_assessments a on a.id=x.assessment_id where x.id=attempt_id and public.is_assigned_lecturer(a.course_id,a.session_id))
+ or public.has_any_role(array['registrar','super_admin']::public.app_role[])
+);
+-- Keep an audit trail for institutional content and support workflows.
+do $$ declare t text; begin
+ foreach t in array array['exam_assessments','exam_attempts','course_discussions','library_resources','student_support_tickets'] loop
+   execute format('drop trigger if exists %I_audit on public.%I',t,t);
+   execute format('create trigger %I_audit after insert or update or delete on public.%I for each row execute function public.audit_row_change()',t,t);
+ end loop;
+end $$;
