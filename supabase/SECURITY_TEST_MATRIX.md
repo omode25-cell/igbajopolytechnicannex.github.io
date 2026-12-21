@@ -71,3 +71,20 @@ For each test, record the account role, action attempted, expected result, actua
 
 ## Known not-yet-built areas
 Automated payment-gateway callbacks, bank settlement feeds, refunds/reversals, bulk data import, full timetable administration, official ePortal integration and national-body API integration still require additional scoped implementation and institutional sign-off.
+
+
+## LMS learning-progress controls
+
+35. Student A can mark a published learning unit complete only when actively enrolled in its course and session.
+36. Student A cannot mark an unpublished unit, a unit from another student's course, or a unit from a course where their enrolment is not registered.
+37. Student A cannot insert, update or delete another student's progress row directly; completion changes must pass through the authenticated server function.
+38. Lecturer A can inspect progress only for assigned course/session scope; Student B cannot read Student A's progress.
+39. Progress rows are removed when their learning unit or student record is deleted, and changes are included in the audit trail.
+
+## Additional LMS release checks
+
+- Verify lesson completion persists after sign-out and a new browser session.
+- Verify a student with withdrawn/suspended status cannot mark lessons complete.
+- Verify lecturer course scope, exam question confidentiality, submission ownership and result approval separation.
+- Verify the LMS behaves correctly on mobile, keyboard-only navigation and slow connections.
+- Confirm whether the institution requires file-based assignment submissions, plagiarism review, rubrics, grade moderation, certificates of completion or SCORM/xAPI content before production acceptance. These must not be represented as live unless implemented and tested.
