@@ -790,7 +790,7 @@
     return requireClient().rpc("submit_exam_attempt",{p_attempt_id:attemptId,p_answers:answers});
   }
   async function listMyExamAttempts() {
-    return requireClient().from("exam_attempts").select("id,assessment_id,started_at,expires_at,submitted_at,status,score,total_points,exam_assessments(title)").order("created_at",{ascending:false});
+    return requireClient().from("exam_attempts").select("id,assessment_id,started_at,expires_at,submitted_at,status,score,total_points,exam_assessments(title,instructions,duration_minutes)").order("created_at",{ascending:false});
   }
   async function listCourseDiscussions(courseId) {
     let query=requireClient().from("course_discussions").select("id,course_id,session_id,author_id,title,body,status,created_at,course_discussion_replies(id,author_id,body,status,created_at)").eq("status","published").order("created_at",{ascending:false});
