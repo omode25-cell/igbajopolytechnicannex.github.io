@@ -7,7 +7,7 @@ const ids=new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]));
 const usedIds=new Set([...js.matchAll(/\$\("([^"]+)"\)/g)].map(m=>m[1]));
 const missingIds=[...usedIds].filter(id=>!ids.has(id));
 assert.deepEqual(missingIds,[],"all JavaScript UI references must exist in the page");
-const exportBlock=adapter.split("window.IgbajoBackend = Object.freeze({",1)[1].split("});",1)[0];
+const exportBlock=adapter.split("window.IgbajoBackend = Object.freeze({")[1].split("});",1)[0];
 const exported=new Set(exportBlock.match(/\b[A-Za-z_]\w*\b/g)||[]);
 const usedMethods=new Set([...js.matchAll(/IgbajoBackend\.([A-Za-z_]\w*)/g)].map(m=>m[1]));
 const missingMethods=[...usedMethods].filter(name=>!exported.has(name));
