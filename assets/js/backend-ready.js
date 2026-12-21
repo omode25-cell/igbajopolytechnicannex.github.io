@@ -776,6 +776,60 @@
     });
   }
 
+  // Authenticated examination APIs. Question answer keys are never selected by browser queries.
+  async function listMyExamAssessments() {
+    return requireClient().from("exam_assessments").select("id,course_id,session_id,title,instructions,duration_minutes,available_from,available_until,attempt_limit,pass_mark,status,courses(code,title)").eq("status","published").order("available_from");
+  }
+  async function startExamAttempt(assessmentId) {
+    return requireClient().rpc("start_exam_attempt",{p_assessment_id:assessmentId});
+  }
+  async function getExamAttemptQuestions(attemptId) {
+    return requireClient().rpc("get_exam_attempt_questions",{p_attempt_id:attemptId});
+  }
+  async function submitExamAttempt(attemptId,answers) {
+    return requireClient().rpc("submit_exam_attempt",{p_attempt_id:attemptId,p_answers:answers});
+  }
+  async function listMyExamAttempts() {
+    return requireClient().from("exam_attempts").select("id,assessment_id,started_at,expires_at,submitted_at,status,score,total_points,exam_assessments(title)").order("created_at",{ascending:false});
+  }
+  async function listCourseDiscussions(courseId) {
+    let query=requireClient().from("course_discussions").select("id,course_id,session_id,author_id,title,body,status,created_at,course_discussion_replies(id,author_id,body,status,created_at)").eq("status","published").order("created_at",{ascending:false});
+    if(courseId) query=query.eq("course_id",courseId);
+    return query;
+  }
+  async function createCourseDiscussion({courseId,sessionId,title,body}) {
+    const {data:{user},error}=await requireClient().auth.getUser(); if(error) throw error; if(!user) throw new Error("Sign in first.");
+    return requireClient().from("course_discussions").insert({course_id:courseId,session_id:sessionId,author_id:user.id,title:title.trim(),body:body.trim()}).select().single();
+  }
+  async function replyToCourseDiscussion({discussionId,body}) {
+    const {data:{user},error}=await requireClient().auth.getUser(); if(error) throw error; if(!user) throw new Error("Sign in first.");
+    return requireClient().from("course_discussion_replies").insert({discussion_id:discussionId,author_id:user.id,body:body.trim()}).select().single();
+  }
+  async function listLibraryResources({courseId,category}={}) {
+    let query=requireClient().from("library_resources").select("id,title,description,resource_type,category,course_id,session_id,external_url,storage_path,visibility,status,created_at").eq("status","published").order("title");
+    if(courseId) query=query.eq("course_id",courseId);
+    if(category) query=query.eq("category",category);
+    return query;
+  }
+  async function createLibraryResource({title,description,resourceType,category,courseId,sessionId,externalUrl,storagePath,visibility}) {
+    const {data:{user},error}=await requireClient().auth.getUser(); if(error) throw error; if(!user) throw new Error("Sign in first.");
+    return requireClient().from("library_resources").insert({title:title.trim(),description:(description||"").trim(),resource_type:resourceType||"link",category:category||"general",course_id:courseId||null,session_id:sessionId||null,external_url:externalUrl||null,storage_path:storagePath||null,visibility:visibility||"institution",status:"draft",uploaded_by:user.id}).select().single();
+  }
+  async function listMySupportTickets() {
+    return requireClient().from("student_support_tickets").select("id,ticket_number,requester_id,category,subject,description,status,priority,assigned_to,resolution_note,created_at,updated_at,student_support_messages(id,author_id,body,internal_note,created_at)").order("created_at",{ascending:false});
+  }
+  async function createSupportTicket({category,subject,description,priority}) {
+    const {data:{user},error}=await requireClient().auth.getUser(); if(error) throw error; if(!user) throw new Error("Sign in first.");
+    return requireClient().from("student_support_tickets").insert({requester_id:user.id,category:category.trim(),subject:subject.trim(),description:description.trim(),priority:priority||"normal"}).select().single();
+  }
+  async function addSupportTicketMessage({ticketId,body}) {
+    const {data:{user},error}=await requireClient().auth.getUser(); if(error) throw error; if(!user) throw new Error("Sign in first.");
+    return requireClient().from("student_support_messages").insert({ticket_id:ticketId,author_id:user.id,body:body.trim(),internal_note:false}).select().single();
+  }
+  async function updateSupportTicket({ticketId,status,priority,assignedTo,resolutionNote}) {
+    return requireClient().from("student_support_tickets").update({status,priority,assigned_to:assignedTo||null,resolution_note:resolutionNote||null}).eq("id",ticketId).select().single();
+  }
+
   async function readiness() {
     const result = {
       configured: state.configured, sdkLoaded: state.sdkLoaded, authenticated: false,
@@ -799,7 +853,7 @@
         "lecturer_course_assignments","course_registration_windows","timetable_entries",
         "academic_notices","course_assignments","assignment_submissions","fee_assessments",
         "payment_records","attendance_sessions","attendance_records","academic_progression",
-        "academic_document_issues","student_service_requests","course_learning_units","audit_logs"
+        "academic_document_issues","student_service_requests","course_learning_units","exam_assessments","exam_questions","exam_attempts","exam_responses","course_discussions","course_discussion_replies","library_resources","student_support_tickets","student_support_messages","audit_logs"
       ];
       const checks = await Promise.all(requiredTables.map(async table => {
         const { error } = await state.client.from(table).select("id", { head: true, count: "exact" });
@@ -839,6 +893,10 @@
     saveAttendance, listMyAttendance, createStudentServiceRequest, listStudentServiceRequests, updateStudentServiceRequest,
     recordAcademicProgression, listAcademicProgression,
     uploadAcademicIssueFile, listAcademicDocumentIssues, updateAcademicDocumentIssue,
-    listInstitutionalUsers, listAuditLogs, provisionStaffRole
+    listInstitutionalUsers, listAuditLogs, provisionStaffRole,
+    listMyExamAssessments, startExamAttempt, getExamAttemptQuestions, submitExamAttempt, listMyExamAttempts,
+    listCourseDiscussions, createCourseDiscussion, replyToCourseDiscussion,
+    listLibraryResources, createLibraryResource,
+    listMySupportTickets, createSupportTicket, addSupportTicketMessage, updateSupportTicket
   });
 })();
