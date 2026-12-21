@@ -69,4 +69,3 @@ using (
  )
 );
 
-comment on bucket is 'Private student assignment uploads; access is limited to the submitting student, assigned lecturer and Registry/Super Admin.';
