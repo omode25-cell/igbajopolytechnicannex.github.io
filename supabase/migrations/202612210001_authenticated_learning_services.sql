@@ -1,0 +1,242 @@
+-- Authenticated learning services: exams, course discussions, library and support.
+-- Apply after 202612190001_course_learning_units.sql in an institution-owned staging project.
+create table if not exists public.exam_assessments (
+  id uuid primary key default gen_random_uuid(),
+  course_id uuid not null references public.courses(id) on delete cascade,
+  session_id uuid not null references public.academic_sessions(id) on delete cascade,
+  title text not null check (length(trim(title)) between 3 and 180),
+  instructions text not null default '' check (length(instructions) <= 5000),
+  duration_minutes integer not null default 30 check (duration_minutes between 1 and 240),
+  available_from timestamptz,
+  available_until timestamptz,
+  attempt_limit integer not null default 1 check (attempt_limit between 1 and 10),
+  pass_mark numeric(5,2) not null default 40 check (pass_mark between 0 and 100),
+  status text not null default 'draft' check (status in ('draft','published','closed')),
+  created_by uuid not null references public.profiles(id),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  check (available_until is null or available_from is null or available_until > available_from)
+);
+create table if not exists public.exam_questions (
+  id uuid primary key default gen_random_uuid(),
+  assessment_id uuid not null references public.exam_assessments(id) on delete cascade,
+  prompt text not null check (length(trim(prompt)) between 3 and 4000),
+  options jsonb not null check (jsonb_typeof(options) = 'array' and jsonb_array_length(options) between 2 and 8),
+  correct_option integer not null check (correct_option between 0 and 7),
+  explanation text not null default '' check (length(explanation) <= 3000),
+  points numeric(6,2) not null default 1 check (points > 0),
+  sort_order integer not null default 0 check (sort_order >= 0),
+  created_at timestamptz not null default now()
+);
+create table if not exists public.exam_attempts (
+  id uuid primary key default gen_random_uuid(),
+  assessment_id uuid not null references public.exam_assessments(id) on delete cascade,
+  student_id uuid not null references public.student_records(id) on delete cascade,
+  started_at timestamptz not null default now(),
+  expires_at timestamptz not null,
+  submitted_at timestamptz,
+  status text not null default 'in_progress' check (status in ('in_progress','submitted','expired','voided')),
+  score numeric(7,2),
+  total_points numeric(7,2),
+  created_at timestamptz not null default now()
+);
+create table if not exists public.exam_responses (
+  id uuid primary key default gen_random_uuid(),
+  attempt_id uuid not null references public.exam_attempts(id) on delete cascade,
+  question_id uuid not null references public.exam_questions(id) on delete cascade,
+  selected_option integer not null check (selected_option between 0 and 7),
+  is_correct boolean not null,
+  awarded_points numeric(6,2) not null default 0,
+  answered_at timestamptz not null default now(),
+  unique(attempt_id, question_id)
+);
+create index if not exists idx_exam_assessments_course on public.exam_assessments(course_id,session_id,status);
+create index if not exists idx_exam_attempts_student on public.exam_attempts(student_id,created_at desc);
+alter table public.exam_assessments enable row level security;
+alter table public.exam_questions enable row level security;
+alter table public.exam_attempts enable row level security;
+alter table public.exam_responses enable row level security;
+create policy "enrolled students read published assessments" on public.exam_assessments
+for select to authenticated using (status='published' and public.is_enrolled_student(course_id,session_id));
+create policy "assigned teaching staff manage assessments" on public.exam_assessments
+for all to authenticated using (public.is_assigned_lecturer(course_id,session_id) or public.has_any_role(array['registrar','super_admin']::public.app_role[]))
+with check (public.is_assigned_lecturer(course_id,session_id) or public.has_any_role(array['registrar','super_admin']::public.app_role[]));
+create policy "teaching staff manage exam questions" on public.exam_questions
+for all to authenticated using (exists(select 1 from public.exam_assessments a where a.id=assessment_id and (public.is_assigned_lecturer(a.course_id,a.session_id) or public.has_any_role(array['registrar','super_admin']::public.app_role[]))))
+with check (exists(select 1 from public.exam_assessments a where a.id=assessment_id and (public.is_assigned_lecturer(a.course_id,a.session_id) or public.has_any_role(array['registrar','super_admin']::public.app_role[]))));
+create policy "students read own exam attempts" on public.exam_attempts
+for select to authenticated using (exists(select 1 from public.student_records s where s.id=student_id and s.user_id=auth.uid()) or public.has_any_role(array['lecturer','registrar','super_admin']::public.app_role[]));
+create policy "students read own exam responses" on public.exam_responses
+for select to authenticated using (exists(select 1 from public.exam_attempts a join public.student_records s on s.id=a.student_id where a.id=attempt_id and s.user_id=auth.uid()) or public.has_any_role(array['lecturer','registrar','super_admin']::public.app_role[]));
+-- Students cannot directly select exam_questions: answer keys remain private.
+create or replace function public.start_exam_attempt(p_assessment_id uuid)
+returns uuid language plpgsql security definer set search_path=public
+as $$
+declare v_student uuid; v_assessment public.exam_assessments%rowtype; v_attempt uuid;
+begin
+ select id into v_student from public.student_records where user_id=auth.uid() and academic_status='active';
+ if v_student is null then raise exception 'Active student record required'; end if;
+ select * into v_assessment from public.exam_assessments where id=p_assessment_id and status='published';
+ if not found then raise exception 'Assessment is not available'; end if;
+ if not public.is_enrolled_student(v_assessment.course_id,v_assessment.session_id) then raise exception 'Student is not enrolled in this course'; end if;
+ if (v_assessment.available_from is not null and now()<v_assessment.available_from) or (v_assessment.available_until is not null and now()>v_assessment.available_until) then raise exception 'Assessment is outside its availability window'; end if;
+ if (select count(*) from public.exam_attempts where assessment_id=p_assessment_id and student_id=v_student and status in ('in_progress','submitted','expired')) >= v_assessment.attempt_limit then raise exception 'Attempt limit reached'; end if;
+ insert into public.exam_attempts(assessment_id,student_id,expires_at) values(p_assessment_id,v_student,now()+make_interval(mins=>v_assessment.duration_minutes)) returning id into v_attempt;
+ return v_attempt;
+end $$;
+create or replace function public.get_exam_attempt_questions(p_attempt_id uuid)
+returns jsonb language plpgsql security definer set search_path=public
+as $$
+declare v_user uuid; v_payload jsonb;
+begin
+ select s.user_id into v_user from public.exam_attempts a join public.student_records s on s.id=a.student_id where a.id=p_attempt_id and a.status='in_progress';
+ if v_user is distinct from auth.uid() then raise exception 'Attempt not found or not accessible'; end if;
+ select coalesce(jsonb_agg(jsonb_build_object('id',q.id,'prompt',q.prompt,'options',q.options,'points',q.points,'sort_order',q.sort_order) order by q.sort_order),'[]'::jsonb)
+ into v_payload from public.exam_questions q join public.exam_attempts a on a.assessment_id=q.assessment_id where a.id=p_attempt_id;
+ return v_payload;
+end $$;
+create or replace function public.submit_exam_attempt(p_attempt_id uuid,p_answers jsonb)
+returns jsonb language plpgsql security definer set search_path=public
+as $$
+declare v_student uuid; v_assessment uuid; v_expiry timestamptz; v_status text; v_score numeric(7,2):=0; v_total numeric(7,2):=0; v_count integer:=0; v_item jsonb; v_q public.exam_questions%rowtype; v_choice integer;
+begin
+ select a.student_id,a.assessment_id,a.expires_at,a.status into v_student,v_assessment,v_expiry,v_status from public.exam_attempts a join public.student_records s on s.id=a.student_id where a.id=p_attempt_id and s.user_id=auth.uid() for update;
+ if not found or v_status<>'in_progress' then raise exception 'Active attempt not found'; end if;
+ if jsonb_typeof(p_answers)<>'array' then raise exception 'Answers must be an array'; end if;
+ if now()>v_expiry then update public.exam_attempts set status='expired',submitted_at=now() where id=p_attempt_id; raise exception 'Attempt time has expired'; end if;
+ for v_item in select value from jsonb_array_elements(p_answers) loop
+   v_count:=v_count+1;
+   if v_count>200 then raise exception 'Too many answers'; end if;
+   select * into v_q from public.exam_questions where id=(v_item->>'question_id')::uuid and assessment_id=v_assessment;
+   if not found then raise exception 'Question does not belong to this assessment'; end if;
+   v_choice:=(v_item->>'selected_option')::integer;
+   if v_choice<0 or v_choice>=jsonb_array_length(v_q.options) then raise exception 'Invalid answer option'; end if;
+   insert into public.exam_responses(attempt_id,question_id,selected_option,is_correct,awarded_points)
+   values(p_attempt_id,v_q.id,v_choice,v_choice=v_q.correct_option,case when v_choice=v_q.correct_option then v_q.points else 0 end)
+   on conflict(attempt_id,question_id) do update set selected_option=excluded.selected_option,is_correct=excluded.is_correct,awarded_points=excluded.awarded_points,answered_at=now();
+ end loop;
+ select coalesce(sum(awarded_points),0),coalesce((select sum(points) from public.exam_questions where assessment_id=v_assessment),0)
+ into v_score,v_total from public.exam_responses where attempt_id=p_attempt_id;
+ update public.exam_attempts set status='submitted',submitted_at=now(),score=v_score,total_points=v_total where id=p_attempt_id;
+ return jsonb_build_object('submitted',true,'score',v_score,'total_points',v_total);
+end $$;
+revoke all on function public.start_exam_attempt(uuid) from public;
+revoke all on function public.get_exam_attempt_questions(uuid) from public;
+revoke all on function public.submit_exam_attempt(uuid,jsonb) from public;
+grant execute on function public.start_exam_attempt(uuid) to authenticated;
+grant execute on function public.get_exam_attempt_questions(uuid) to authenticated;
+grant execute on function public.submit_exam_attempt(uuid,jsonb) to authenticated;
+create table if not exists public.course_discussions (
+  id uuid primary key default gen_random_uuid(),
+  course_id uuid not null references public.courses(id) on delete cascade,
+  session_id uuid not null references public.academic_sessions(id) on delete cascade,
+  author_id uuid not null references public.profiles(id),
+  title text not null check(length(trim(title)) between 3 and 180),
+  body text not null check(length(trim(body)) between 1 and 10000),
+  status text not null default 'published' check(status in ('published','hidden','locked')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create table if not exists public.course_discussion_replies (
+  id uuid primary key default gen_random_uuid(),
+  discussion_id uuid not null references public.course_discussions(id) on delete cascade,
+  author_id uuid not null references public.profiles(id),
+  body text not null check(length(trim(body)) between 1 and 5000),
+  status text not null default 'published' check(status in ('published','hidden')),
+  created_at timestamptz not null default now()
+);
+alter table public.course_discussions enable row level security;
+alter table public.course_discussion_replies enable row level security;
+create policy "enrolled course members read discussions" on public.course_discussions
+for select to authenticated using ((status='published' and public.is_enrolled_student(course_id,session_id)) or public.is_assigned_lecturer(course_id,session_id) or public.has_any_role(array['registrar','super_admin']::public.app_role[]));
+create policy "enrolled students and lecturers create discussions" on public.course_discussions
+for insert to authenticated with check (author_id=auth.uid() and (public.is_enrolled_student(course_id,session_id) or public.is_assigned_lecturer(course_id,session_id)));
+create policy "authors and teaching staff update discussions" on public.course_discussions
+for update to authenticated using (author_id=auth.uid() or public.is_assigned_lecturer(course_id,session_id) or public.has_any_role(array['registrar','super_admin']::public.app_role[]))
+with check (author_id=auth.uid() or public.is_assigned_lecturer(course_id,session_id) or public.has_any_role(array['registrar','super_admin']::public.app_role[]));
+create policy "course members read replies" on public.course_discussion_replies
+for select to authenticated using (exists(select 1 from public.course_discussions d where d.id=discussion_id and ((d.status='published' and public.is_enrolled_student(d.course_id,d.session_id)) or public.is_assigned_lecturer(d.course_id,d.session_id) or public.has_any_role(array['registrar','super_admin']::public.app_role[]))));
+create policy "course members reply" on public.course_discussion_replies
+for insert to authenticated with check (author_id=auth.uid() and exists(select 1 from public.course_discussions d where d.id=discussion_id and d.status='published' and (public.is_enrolled_student(d.course_id,d.session_id) or public.is_assigned_lecturer(d.course_id,d.session_id))));
+create table if not exists public.library_resources (
+  id uuid primary key default gen_random_uuid(),
+  title text not null check(length(trim(title)) between 3 and 200),
+  description text not null default '' check(length(description)<=3000),
+  resource_type text not null default 'link' check(resource_type in ('link','document','video','reading_list')),
+  category text not null default 'general',
+  course_id uuid references public.courses(id) on delete set null,
+  session_id uuid references public.academic_sessions(id) on delete set null,
+  external_url text,
+  storage_path text,
+  visibility text not null default 'institution' check(visibility in ('institution','enrolled_course','staff')),
+  status text not null default 'draft' check(status in ('draft','published','archived')),
+  uploaded_by uuid not null references public.profiles(id),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  check(external_url is null or external_url ~ '^https?://'),
+  check(storage_path is null or length(storage_path)<=500),
+  check(visibility<>'enrolled_course' or (course_id is not null and session_id is not null))
+);
+alter table public.library_resources enable row level security;
+create policy "read published institutional library" on public.library_resources
+for select to authenticated using (status='published' and visibility='institution');
+create policy "read published course library" on public.library_resources
+for select to authenticated using (status='published' and visibility='enrolled_course' and public.is_enrolled_student(course_id,session_id));
+create policy "staff read library resources" on public.library_resources
+for select to authenticated using (public.has_any_role(array['lecturer','registrar','ict_admin','super_admin']::public.app_role[]) or (course_id is not null and public.is_assigned_lecturer(course_id,session_id)));
+create policy "staff manage library resources" on public.library_resources
+for all to authenticated using (public.has_any_role(array['lecturer','registrar','ict_admin','super_admin']::public.app_role[]))
+with check (uploaded_by=auth.uid() and public.has_any_role(array['lecturer','registrar','ict_admin','super_admin']::public.app_role[]));
+create table if not exists public.student_support_tickets (
+  id uuid primary key default gen_random_uuid(),
+  ticket_number text unique,
+  requester_id uuid not null references public.profiles(id),
+  category text not null check(length(trim(category)) between 2 and 80),
+  subject text not null check(length(trim(subject)) between 3 and 160),
+  description text not null check(length(trim(description)) between 5 and 8000),
+  status text not null default 'open' check(status in ('open','assigned','in_progress','waiting_for_student','resolved','closed')),
+  priority text not null default 'normal' check(priority in ('low','normal','high')),
+  assigned_to uuid references public.profiles(id),
+  resolution_note text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create table if not exists public.student_support_messages (
+  id uuid primary key default gen_random_uuid(),
+  ticket_id uuid not null references public.student_support_tickets(id) on delete cascade,
+  author_id uuid not null references public.profiles(id),
+  body text not null check(length(trim(body)) between 1 and 5000),
+  internal_note boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create sequence if not exists public.student_support_ticket_number_seq;
+create or replace function public.assign_support_ticket_number()
+returns trigger language plpgsql set search_path=public as $$
+begin
+ if new.ticket_number is null then new.ticket_number:='IP-SUP-'||to_char(now(),'YYMM')||'-'||lpad(nextval('public.student_support_ticket_number_seq')::text,6,'0'); end if;
+ return new;
+end $$;
+create trigger student_support_ticket_number before insert on public.student_support_tickets for each row execute function public.assign_support_ticket_number();
+alter table public.student_support_tickets enable row level security;
+alter table public.student_support_messages enable row level security;
+create policy "requesters read own tickets and support staff read queue" on public.student_support_tickets
+for select to authenticated using (requester_id=auth.uid() or public.has_any_role(array['admissions_officer','registrar','bursar','ict_admin','super_admin']::public.app_role[]));
+create policy "authenticated users open own support tickets" on public.student_support_tickets
+for insert to authenticated with check (requester_id=auth.uid());
+create policy "requester and support staff update ticket" on public.student_support_tickets
+for update to authenticated using (requester_id=auth.uid() or public.has_any_role(array['admissions_officer','registrar','bursar','ict_admin','super_admin']::public.app_role[]))
+with check (requester_id=auth.uid() or public.has_any_role(array['admissions_officer','registrar','bursar','ict_admin','super_admin']::public.app_role[]));
+create policy "ticket participants read messages" on public.student_support_messages
+for select to authenticated using (exists(select 1 from public.student_support_tickets t where t.id=ticket_id and (t.requester_id=auth.uid() or public.has_any_role(array['admissions_officer','registrar','bursar','ict_admin','super_admin']::public.app_role[]))) and (not internal_note or public.has_any_role(array['admissions_officer','registrar','bursar','ict_admin','super_admin']::public.app_role[])));
+create policy "ticket participants add messages" on public.student_support_messages
+for insert to authenticated with check (author_id=auth.uid() and not internal_note and exists(select 1 from public.student_support_tickets t where t.id=ticket_id and (t.requester_id=auth.uid() or public.has_any_role(array['admissions_officer','registrar','bursar','ict_admin','super_admin']::public.app_role[]))));
+create index if not exists idx_support_tickets_requester on public.student_support_tickets(requester_id,created_at desc);
+create index if not exists idx_support_tickets_queue on public.student_support_tickets(status,priority,created_at);
+drop trigger if exists exam_assessments_updated_at on public.exam_assessments;
+create trigger exam_assessments_updated_at before update on public.exam_assessments for each row execute function public.set_updated_at();
+drop trigger if exists course_discussions_updated_at on public.course_discussions;
+create trigger course_discussions_updated_at before update on public.course_discussions for each row execute function public.set_updated_at();
+drop trigger if exists library_resources_updated_at on public.library_resources;
+create trigger library_resources_updated_at before update on public.library_resources for each row execute function public.set_updated_at();
+drop trigger if exists student_support_tickets_updated_at on public.student_support_tickets;
+create trigger student_support_tickets_updated_at before update on public.student_support_tickets for each row execute function public.set_updated_at();
