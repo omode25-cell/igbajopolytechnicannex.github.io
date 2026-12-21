@@ -26,7 +26,7 @@ const checks=[
  ["lecturers can review individual submitted answers",js.includes("listExamAttemptResponses")&&js.includes("reviewAttemptAnswers")],
  ["administrators receive current-session course choices",js.includes("listInstitutionalCourses")&&js.includes("getCurrentAcademicSession")],
  ["discussion threads and replies can be moderated",js.includes("updateCourseDiscussionReply")&&js.includes("updateCourseDiscussion")],
- ["library documents use private storage",js.includes("uploadLibraryResourceFile")&&js.includes("createSignedLibraryResourceUrl")],
+ ["library files remain private and browser uploads are gated",js.includes("createSignedLibraryResourceUrl")&&!js.includes("uploadLibraryResourceFile")&&!html.includes("alsResourceFile")],
  ["support tickets can be assigned to the current staff member",js.includes('assignedTo:"self"')],
  ["internal ticket notes are explicitly labelled",js.includes("Internal staff note")]
 ];
