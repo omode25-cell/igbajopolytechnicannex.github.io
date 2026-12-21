@@ -1,6 +1,6 @@
 (()=>{"use strict";
 const $=id=>document.getElementById(id),show=(id,on)=>{const node=$(id);node.hidden=!on;node.classList.toggle("hidden",!on);},say=(id,s)=>$(id).textContent=s;
-let role="",courses=[],attemptId=null,questions=[],attemptTimer=null,answerSaveTimer=null,answerSaveInFlight=Promise.resolve(),attemptSubmissionInFlight=false,supportSearchTimer=null,assessmentRows=[],editingQuestionId=null,supportQueueRows=[],libraryOffset=0,libraryHasMore=false;
+let role="",courses=[],attemptId=null,questions=[],attemptTimer=null,answerSaveTimer=null,answerSaveInFlight=Promise.resolve(),attemptSubmissionInFlight=false,supportSearchTimer=null,assessmentRows=[],editingQuestionId=null,supportQueueRows=[],supportQueueOffset=0,supportQueueHasMore=false,libraryOffset=0,libraryHasMore=false;
 const staffRoles=["admissions_officer","registrar","bursar","ict_admin","super_admin"];
 const student=()=>role==="student",lecturer=()=>role==="lecturer"||role==="super_admin",support=()=>staffRoles.includes(role),moderator=()=>lecturer()||["registrar"].includes(role),libraryManager=()=>["lecturer","registrar","ict_admin","super_admin"].includes(role);
 const checked=async p=>{const r=await p;if(r&&r.error)throw r.error;return r&&Object.prototype.hasOwnProperty.call(r,"data")?r.data:r;};
@@ -178,11 +178,11 @@ function renderTickets(rows,host,staff){
  });
  if(!rows.length)host.append(el("p","muted","No tickets to display."));
 }
-async function loadQueue(){
- supportQueueRows=await checked(IgbajoBackend.listSupportQueue({status:$("alsQueueStatus").value||undefined,limit:100}));
- const term=$("alsQueueSearch").value.trim().toLowerCase();
- const filtered=supportQueueRows.filter(t=>!term||[t.ticket_number,t.subject,t.description,t.category].join(" ").toLowerCase().includes(term));
- renderTickets(filtered,$("alsSupportQueue"),true);
+async function loadQueue(reset=true){
+ if(reset){supportQueueOffset=0;supportQueueRows=[];}
+ const rows=await checked(IgbajoBackend.listSupportQueue({status:$("alsQueueStatus").value||undefined,queryText:$("alsQueueSearch").value,limit:100,offset:supportQueueOffset}));
+ supportQueueRows=supportQueueRows.concat(rows);supportQueueOffset+=rows.length;supportQueueHasMore=rows.length===100;
+ renderTickets(supportQueueRows,$("alsSupportQueue"),true);show("alsQueueLoadMore",supportQueueHasMore);
 }
 async function loadSupport(){
  show("alsStudentSupport",student());show("alsStaffSupport",support());
@@ -190,7 +190,7 @@ async function loadSupport(){
  if(support())await loadQueue();
 }
 $("alsTicketCreate").addEventListener("submit",async e=>{e.preventDefault();try{const r=await checked(IgbajoBackend.createSupportTicket({category:$("alsTicketCategory").value,subject:$("alsTicketSubject").value,description:$("alsTicketDescription").value,priority:$("alsTicketPriority").value}));say("alsTicketMessage","Ticket submitted: "+r.ticket_number);e.target.reset();await loadSupport();}catch(err){say("alsTicketMessage",err.message);}});
-$("alsRefreshDiscussions").addEventListener("click",()=>loadDiscussions().catch(e=>msg(e.message,"error")));$("alsRefreshQueue").addEventListener("click",()=>loadQueue().catch(e=>msg(e.message,"error")));$("alsQueueStatus").addEventListener("change",()=>loadQueue().catch(e=>msg(e.message,"error")));$("alsQueueSearch").addEventListener("input",()=>{clearTimeout(supportSearchTimer);supportSearchTimer=setTimeout(()=>loadQueue().catch(e=>msg(e.message,"error")),250);});
+$("alsRefreshDiscussions").addEventListener("click",()=>loadDiscussions().catch(e=>msg(e.message,"error")));$("alsRefreshQueue").addEventListener("click",()=>loadQueue().catch(e=>msg(e.message,"error")));$("alsQueueLoadMore").addEventListener("click",()=>loadQueue(false).catch(e=>msg(e.message,"error")));$("alsQueueStatus").addEventListener("change",()=>loadQueue().catch(e=>msg(e.message,"error")));$("alsQueueSearch").addEventListener("input",()=>{clearTimeout(supportSearchTimer);supportSearchTimer=setTimeout(()=>loadQueue().catch(e=>msg(e.message,"error")),300);});
 document.querySelectorAll(".als-tabs button").forEach(b=>b.addEventListener("click",()=>tab(b.dataset.tab)));
 $("alsLogin").addEventListener("submit",async e=>{e.preventDefault();const submit=e.target.querySelector('button[type="submit"]');submit.disabled=true;try{const r=await IgbajoBackend.signIn({email:$("alsEmail").value,password:$("alsPassword").value});if(r.error)throw r.error;await activateWorkspace();}catch(err){msg(err.message,"error");}finally{submit.disabled=false;}});
 $("alsSignout").addEventListener("click",async()=>{await IgbajoBackend.signOut();location.reload();});
