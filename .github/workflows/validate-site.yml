@@ -35,7 +35,7 @@ jobs:
           node --check assets/js/app.js
           node --check assets/js/backend-ready.js
           node --check assets/js/backend-config.js
-          node --check assets/js/learning-hub.js
+          node --check assets/js/learning-hub.js\n          node --check assets/js/auth-learning.js
           node tools/test_backend_config.js
           node tools/test_learning_hub.js
       - name: Validate all Supabase migrations against PostgreSQL
@@ -94,8 +94,8 @@ jobs:
               "index.html", "404.html", "admissions.html", "student-services.html",
               "student-portal.html", "staff-workspace.html", "lecturer-workspace.html",
               "registry-workspace.html", "bursary-workspace.html",
-              "academic-records-workspace.html", "academic-operations.html", "ict-admin.html", "backend-status.html", "learning-hub.html", "digital-campus-handbook.html", "digital-campus-handbook.html",
-              "assets/css/global.css", "assets/css/learning-hub.css", "assets/js/learning-hub.js", "assets/js/app.js", "assets/js/backend-config.js", "assets/js/backend-ready.js", "robots.txt", "sitemap.xml",
+              "academic-records-workspace.html", "academic-operations.html", "ict-admin.html", "backend-status.html", "learning-hub.html", "authenticated-learning-services.html", "authenticated-learning-services.html", "digital-campus-handbook.html",
+              "assets/css/global.css", "assets/css/learning-hub.css", "assets/css/auth-learning.css", "assets/js/learning-hub.js", "assets/js/app.js", "assets/js/backend-config.js", "assets/js/backend-ready.js", "assets/js/auth-learning.js", "robots.txt", "sitemap.xml",
               "supabase/migrations/202612180001_initial_institutional_schema.sql",
               "supabase/migrations/202612180002_academic_workflows.sql",
               "supabase/migrations/202612180003_registration_and_result_safeguards.sql",
