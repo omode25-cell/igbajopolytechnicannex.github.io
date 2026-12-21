@@ -33,7 +33,7 @@ async function activateWorkspace(){
  await loadCourses();tab(student()||lecturer()?"exams":"support");
 }
 async function loadCourses(){if(student()){const s=await checked(IgbajoBackend.getMyStudentRecord());if(!s)throw Error("No active student record is linked to this account.");const rows=await checked(IgbajoBackend.getMyCourseContexts());courses=rows.map(x=>({value:x.course_id+"|"+x.session_id,label:(x.courses?.code||"Course")+" · "+(x.courses?.title||"")}));}else if(lecturer()){const rows=await checked(IgbajoBackend.listMyAssignedCourses());courses=rows.map(x=>({value:x.course_id+"|"+x.session_id,label:(x.courses?.code||"Course")+" · "+(x.courses?.title||"")}));}fill("alsDiscussionCourse",courses,"Choose course");fill("alsExamCourse",courses,"Choose course");fill("alsResourceCourse",courses,"Choose assigned course");}
-function tab(name){document.querySelectorAll(".als-tabs button").forEach(b=>b.classList.toggle("active",b.dataset.tab===name));document.querySelectorAll(".als-panel").forEach(p=>p.hidden=p.id!=="als-"+name);({exams:loadExams,discussions:loadDiscussions,library:loadLibrary,support:loadSupport}[name]||(()=>{}))().catch(e=>msg(e.message,"error"));}
+function tab(name){if(attemptId&&name!=="exams"&&!confirm("An examination is in progress. Your saved answers remain stored, but the examination timer continues. Leave the examination view?"))return;document.querySelectorAll(".als-tabs button").forEach(b=>b.classList.toggle("active",b.dataset.tab===name));document.querySelectorAll(".als-panel").forEach(p=>p.hidden=p.id!=="als-"+name);({exams:loadExams,discussions:loadDiscussions,library:loadLibrary,support:loadSupport}[name]||(()=>{}))().catch(e=>msg(e.message,"error"));}
 async function loadExams(){
  show("alsStudentExams",student());show("alsLecturerExams",lecturer());
  if(student()){
@@ -52,11 +52,13 @@ async function loadExams(){
  }
 }
 async function start(a){
+ if(attemptId)throw Error("Finish or submit your current examination before starting another.");
  if(!confirm("Start this timed examination now? The server enforces the attempt limit and expiry."))return;
  const id=await checked(IgbajoBackend.startExamAttempt(a.id));
  await openAttempt(id,a.title,a.instructions,Date.now()+Number(a.duration_minutes)*60000);
 }
 async function resumeAttempt(a){
+ if(attemptId&&attemptId!==a.id)throw Error("Another examination attempt is already open. Submit it before switching attempts.");
  if(a.expires_at&&new Date(a.expires_at).getTime()<=Date.now()){say("alsAttemptMessage","This attempt has expired. Refresh your examination history.");return;}
  await openAttempt(a.id,a.exam_assessments?.title||"Examination attempt",a.exam_assessments?.instructions||"",new Date(a.expires_at).getTime());
 }
