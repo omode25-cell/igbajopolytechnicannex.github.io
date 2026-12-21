@@ -791,6 +791,11 @@
   async function startExamAttempt(assessmentId) {
     return requireClient().rpc("start_exam_attempt",{p_assessment_id:assessmentId});
   }
+  async function getExamAttemptDetails(attemptId) {
+    return requireClient().from("exam_attempts")
+      .select("id,started_at,expires_at,status,submitted_at")
+      .eq("id",attemptId).maybeSingle();
+  }
   async function getExamAttemptQuestions(attemptId) {
     return requireClient().rpc("get_exam_attempt_questions",{p_attempt_id:attemptId});
   }
@@ -988,7 +993,7 @@
     recordAcademicProgression, listAcademicProgression,
     uploadAcademicIssueFile, listAcademicDocumentIssues, updateAcademicDocumentIssue,
     listInstitutionalUsers, listAuditLogs, provisionStaffRole,
-    listMyExamAssessments, startExamAttempt, getExamAttemptQuestions, saveExamAttemptAnswers, submitExamAttempt, listMyExamAttempts, updateExamAssessmentStatus,
+    listMyExamAssessments, startExamAttempt, getExamAttemptDetails, getExamAttemptQuestions, saveExamAttemptAnswers, submitExamAttempt, listMyExamAttempts, updateExamAssessmentStatus,
     listCourseDiscussions, createCourseDiscussion, replyToCourseDiscussion,
     listLibraryResources, createLibraryResource, createSignedLibraryResourceUrl,
     listMySupportTickets, createSupportTicket, addSupportTicketMessage, updateSupportTicket,
