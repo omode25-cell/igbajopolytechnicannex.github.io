@@ -80,6 +80,14 @@ for delete to authenticated using (public.is_assigned_lecturer(course_id,session
 create policy "teaching staff manage exam questions" on public.exam_questions
 for all to authenticated using (exists(select 1 from public.exam_assessments a where a.id=assessment_id and (public.is_assigned_lecturer(a.course_id,a.session_id) or public.has_any_role(array['registrar','super_admin']::public.app_role[]))))
 with check (exists(select 1 from public.exam_assessments a where a.id=assessment_id and (public.is_assigned_lecturer(a.course_id,a.session_id) or public.has_any_role(array['registrar','super_admin']::public.app_role[]))));
+drop policy if exists "student reads own record" on public.student_records;
+create policy "student reads own record" on public.student_records for select to authenticated
+using (user_id=auth.uid() or public.is_current_user_student_records_staff());
+drop policy if exists "registrar manages student records" on public.student_records;
+create policy "registrar manages student records" on public.student_records for all to authenticated
+using (public.is_current_user_registry_admin())
+with check (public.is_current_user_registry_admin());
+
 -- Role lookups run as the trusted function owner so RLS policies do not recurse through profile reads.
 create or replace function public.current_app_role()
 returns public.app_role language sql stable security definer
@@ -93,6 +101,25 @@ set search_path=public set row_security=off
 as $fn$
  select coalesce(public.current_app_role() = any(allowed), false)
 $fn$;
+
+create or replace function public.is_current_user_student_records_staff()
+returns boolean language sql stable security definer set search_path=public
+set row_security=off
+as $fn$
+ select exists(select 1 from public.profiles p where p.id=auth.uid() and p.is_active=true
+  and p.role=any(array['registrar','lecturer','bursar','super_admin']::public.app_role[]))
+$fn$;
+create or replace function public.is_current_user_registry_admin()
+returns boolean language sql stable security definer set search_path=public
+set row_security=off
+as $fn$
+ select exists(select 1 from public.profiles p where p.id=auth.uid() and p.is_active=true
+  and p.role=any(array['registrar','super_admin']::public.app_role[]))
+$fn$;
+revoke all on function public.is_current_user_student_records_staff() from public, anon;
+revoke all on function public.is_current_user_registry_admin() from public, anon;
+grant execute on function public.is_current_user_student_records_staff() to authenticated;
+grant execute on function public.is_current_user_registry_admin() to authenticated;
 
 -- Course-scope helpers also require the institutional profile to remain active.
 create or replace function public.is_assigned_lecturer(target_course uuid, target_session uuid)
