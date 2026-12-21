@@ -54,20 +54,37 @@ create index if not exists idx_exam_assessments_course on public.exam_assessment
 create index if not exists idx_exam_attempts_student on public.exam_attempts(student_id,created_at desc);
 alter table public.exam_assessments enable row level security;
 alter table public.exam_questions enable row level security;
+alter table public.exam_questions add constraint exam_questions_correct_option_range_check
+check (correct_option < jsonb_array_length(options));
+alter table public.exam_questions add constraint exam_questions_points_ceiling_check
+check (points <= 100);
 alter table public.exam_attempts enable row level security;
 alter table public.exam_responses enable row level security;
 create policy "enrolled students read published assessments" on public.exam_assessments
 for select to authenticated using (status='published' and public.is_enrolled_student(course_id,session_id));
-create policy "assigned teaching staff manage assessments" on public.exam_assessments
-for all to authenticated using (public.is_assigned_lecturer(course_id,session_id) or public.has_any_role(array['registrar','super_admin']::public.app_role[]))
+drop policy if exists "assigned teaching staff manage assessments" on public.exam_assessments;
+create policy "assigned teaching staff read assessments" on public.exam_assessments
+for select to authenticated using (public.is_assigned_lecturer(course_id,session_id) or public.has_any_role(array['registrar','super_admin']::public.app_role[]));
+create policy "assigned teaching staff create assessments" on public.exam_assessments
+for insert to authenticated with check (
+ created_by=auth.uid()
+ and (public.is_assigned_lecturer(course_id,session_id) or public.has_any_role(array['registrar','super_admin']::public.app_role[]))
+);
+create policy "assigned teaching staff update assessments" on public.exam_assessments
+for update to authenticated using (public.is_assigned_lecturer(course_id,session_id) or public.has_any_role(array['registrar','super_admin']::public.app_role[]))
 with check (public.is_assigned_lecturer(course_id,session_id) or public.has_any_role(array['registrar','super_admin']::public.app_role[]));
+create policy "assigned teaching staff delete assessments" on public.exam_assessments
+for delete to authenticated using (public.is_assigned_lecturer(course_id,session_id) or public.has_any_role(array['registrar','super_admin']::public.app_role[]));
 create policy "teaching staff manage exam questions" on public.exam_questions
 for all to authenticated using (exists(select 1 from public.exam_assessments a where a.id=assessment_id and (public.is_assigned_lecturer(a.course_id,a.session_id) or public.has_any_role(array['registrar','super_admin']::public.app_role[]))))
 with check (exists(select 1 from public.exam_assessments a where a.id=assessment_id and (public.is_assigned_lecturer(a.course_id,a.session_id) or public.has_any_role(array['registrar','super_admin']::public.app_role[]))));
 create policy "students read own exam attempts" on public.exam_attempts
 for select to authenticated using (exists(select 1 from public.student_records s where s.id=student_id and s.user_id=auth.uid()) or public.has_any_role(array['lecturer','registrar','super_admin']::public.app_role[]));
-create policy "students read own exam responses" on public.exam_responses
-for select to authenticated using (exists(select 1 from public.exam_attempts a join public.student_records s on s.id=a.student_id where a.id=attempt_id and s.user_id=auth.uid()) or public.has_any_role(array['lecturer','registrar','super_admin']::public.app_role[]));
+create policy "assigned staff read exam responses" on public.exam_responses
+for select to authenticated using (
+ exists(select 1 from public.exam_attempts x join public.exam_assessments a on a.id=x.assessment_id where x.id=attempt_id and public.is_assigned_lecturer(a.course_id,a.session_id))
+ or public.has_any_role(array['registrar','super_admin']::public.app_role[])
+);
 -- Students cannot directly select exam_questions: answer keys remain private.
 create or replace function public.start_exam_attempt(p_assessment_id uuid)
 returns uuid language plpgsql security definer set search_path=public
@@ -324,6 +341,20 @@ begin
  return new;
 end $$;
 create trigger student_support_ticket_number before insert on public.student_support_tickets for each row execute function public.assign_support_ticket_number();
+create or replace function public.guard_support_ticket_insert()
+returns trigger language plpgsql security definer set search_path=public as $
+begin
+ new.ticket_number:=null;
+ if not public.has_any_role(array['admissions_officer','registrar','bursar','ict_admin','super_admin']::public.app_role[]) then
+  new.status:='open';
+  new.assigned_to:=null;
+  new.resolution_note:=null;
+ end if;
+ return new;
+end $;
+drop trigger if exists guard_support_ticket_insert on public.student_support_tickets;
+create trigger guard_support_ticket_insert before insert on public.student_support_tickets
+for each row execute function public.guard_support_ticket_insert();
 alter table public.student_support_tickets enable row level security;
 alter table public.student_support_messages enable row level security;
 create policy "requesters read own tickets and support staff read queue" on public.student_support_tickets
@@ -350,6 +381,19 @@ drop trigger if exists library_resources_updated_at on public.library_resources;
 create trigger library_resources_updated_at before update on public.library_resources for each row execute function public.set_updated_at();
 drop trigger if exists student_support_tickets_updated_at on public.student_support_tickets;
 create trigger student_support_tickets_updated_at before update on public.student_support_tickets for each row execute function public.set_updated_at();
+
+-- Assessment authorship is set by the authenticated creator and cannot be reassigned.
+create or replace function public.guard_exam_assessment_creator()
+returns trigger language plpgsql security definer set search_path=public as $
+begin
+ if new.created_by is distinct from old.created_by then
+  raise exception 'Assessment creator cannot be changed';
+ end if;
+ return new;
+end $;
+drop trigger if exists guard_exam_assessment_creator on public.exam_assessments;
+create trigger guard_exam_assessment_creator before update on public.exam_assessments
+for each row execute function public.guard_exam_assessment_creator();
 
 -- A published assessment must contain a complete, non-empty question set.
 create or replace function public.guard_exam_assessment_publish()
@@ -455,16 +499,17 @@ for select to authenticated using (
  or exists(select 1 from public.exam_assessments a where a.id=assessment_id and public.is_assigned_lecturer(a.course_id,a.session_id))
  or public.has_any_role(array['registrar','super_admin']::public.app_role[])
 );
+drop policy if exists "students and assigned staff read exam responses" on public.exam_responses;
 drop policy if exists "students read own exam responses" on public.exam_responses;
-create policy "students and assigned staff read exam responses" on public.exam_responses
+-- Students retrieve only their selected options through the owner-checked RPC, never the scoring columns.
+create policy "assigned staff read exam responses" on public.exam_responses
 for select to authenticated using (
- exists(select 1 from public.exam_attempts x join public.student_records s on s.id=x.student_id where x.id=attempt_id and s.user_id=auth.uid())
- or exists(select 1 from public.exam_attempts x join public.exam_assessments a on a.id=x.assessment_id where x.id=attempt_id and public.is_assigned_lecturer(a.course_id,a.session_id))
+ exists(select 1 from public.exam_attempts x join public.exam_assessments a on a.id=x.assessment_id where x.id=attempt_id and public.is_assigned_lecturer(a.course_id,a.session_id))
  or public.has_any_role(array['registrar','super_admin']::public.app_role[])
 );
 -- Keep an audit trail for institutional content and support workflows.
 do $$ declare t text; begin
- foreach t in array array['exam_assessments','exam_attempts','course_discussions','library_resources','student_support_tickets'] loop
+ foreach t in array array['exam_assessments','exam_questions','exam_attempts','exam_responses','course_discussions','course_discussion_replies','library_resources','student_support_tickets','student_support_messages'] loop
    execute format('drop trigger if exists %I_audit on public.%I',t,t);
    execute format('create trigger %I_audit after insert or update or delete on public.%I for each row execute function public.audit_row_change()',t,t);
  end loop;
