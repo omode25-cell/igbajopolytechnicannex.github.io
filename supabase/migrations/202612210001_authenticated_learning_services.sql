@@ -90,7 +90,8 @@ for select to authenticated using (
 -- Students cannot directly select exam_questions: answer keys remain private.
 create or replace function public.start_exam_attempt(p_assessment_id uuid)
 returns uuid language plpgsql security definer set search_path=public
-as $fn$1declare v_student uuid; v_assessment public.exam_assessments%rowtype; v_attempt uuid;
+as $fn$
+declare v_student uuid; v_assessment public.exam_assessments%rowtype; v_attempt uuid;
 begin
  if auth.uid() is null then raise exception 'Authentication required'; end if;
  select id into v_student from public.student_records where user_id=auth.uid() and academic_status='active';
@@ -106,7 +107,8 @@ begin
  if (select count(*) from public.exam_attempts where assessment_id=p_assessment_id and student_id=v_student and status in ('in_progress','submitted','expired')) >= v_assessment.attempt_limit then raise exception 'Attempt limit reached'; end if;
  insert into public.exam_attempts(assessment_id,student_id,expires_at) values(p_assessment_id,v_student,now()+make_interval(mins=>v_assessment.duration_minutes)) returning id into v_attempt;
  return v_attempt;
-end $fn$1
+end $fn$
+
 create or replace function public.get_exam_attempt_questions(p_attempt_id uuid)
 returns jsonb language plpgsql security definer set search_path=public
 as $$
@@ -122,7 +124,8 @@ begin
 end $$;
 create or replace function public.save_exam_attempt_answers(p_attempt_id uuid,p_answers jsonb)
 returns jsonb language plpgsql security definer set search_path=public
-as $fn$1declare v_student uuid; v_assessment uuid; v_expiry timestamptz; v_status text; v_item jsonb; v_q public.exam_questions%rowtype; v_choice integer; v_count integer:=0;
+as $fn$
+declare v_student uuid; v_assessment uuid; v_expiry timestamptz; v_status text; v_item jsonb; v_q public.exam_questions%rowtype; v_choice integer; v_count integer:=0;
 begin
  select a.student_id,a.assessment_id,a.expires_at,a.status
  into v_student,v_assessment,v_expiry,v_status
@@ -146,7 +149,8 @@ begin
   on conflict(attempt_id,question_id) do update set selected_option=excluded.selected_option,is_correct=excluded.is_correct,awarded_points=excluded.awarded_points,answered_at=now();
  end loop;
  return jsonb_build_object('status','saved','saved_count',v_count);
-end $fn$1
+end $fn$
+
 
 create or replace function public.submit_exam_attempt(p_attempt_id uuid,p_answers jsonb)
 returns jsonb language plpgsql security definer set search_path=public
@@ -342,7 +346,8 @@ begin
 end $$;
 create trigger student_support_ticket_number before insert on public.student_support_tickets for each row execute function public.assign_support_ticket_number();
 create or replace function public.guard_support_ticket_insert()
-returns trigger language plpgsql security definer set search_path=public as $fn$1begin
+returns trigger language plpgsql security definer set search_path=public as $fn$
+begin
  new.ticket_number:=null;
  if not public.has_any_role(array['admissions_officer','registrar','bursar','ict_admin','super_admin']::public.app_role[]) then
   new.status:='open';
@@ -350,7 +355,8 @@ returns trigger language plpgsql security definer set search_path=public as $fn$
   new.resolution_note:=null;
  end if;
  return new;
-end $fn$1
+end $fn$
+
 drop trigger if exists guard_support_ticket_insert on public.student_support_tickets;
 create trigger guard_support_ticket_insert before insert on public.student_support_tickets
 for each row execute function public.guard_support_ticket_insert();
@@ -396,19 +402,22 @@ for each row execute function public.guard_exam_assessment_delete();
 
 -- Assessment authorship is set by the authenticated creator and cannot be reassigned.
 create or replace function public.guard_exam_assessment_creator()
-returns trigger language plpgsql security definer set search_path=public as $fn$1begin
+returns trigger language plpgsql security definer set search_path=public as $fn$
+begin
  if new.created_by is distinct from old.created_by then
   raise exception 'Assessment creator cannot be changed';
  end if;
  return new;
-end $fn$1
+end $fn$
+
 drop trigger if exists guard_exam_assessment_creator on public.exam_assessments;
 create trigger guard_exam_assessment_creator before update on public.exam_assessments
 for each row execute function public.guard_exam_assessment_creator();
 
 -- A published assessment must contain a complete, non-empty question set.
 create or replace function public.guard_exam_assessment_publish()
-returns trigger language plpgsql security definer set search_path=public as $fn$1begin
+returns trigger language plpgsql security definer set search_path=public as $fn$
+begin
  if new.status='published' and old.status is distinct from 'published'
     and not exists(select 1 from public.exam_questions where assessment_id=new.id) then
    raise exception 'Add at least one question before publishing an assessment';
@@ -418,14 +427,16 @@ returns trigger language plpgsql security definer set search_path=public as $fn$
    raise exception 'An assessment with attempts cannot be returned to draft';
  end if;
  return new;
-end $fn$1
+end $fn$
+
 drop trigger if exists guard_exam_assessment_publish on public.exam_assessments;
 create trigger guard_exam_assessment_publish before update of status on public.exam_assessments
 for each row execute function public.guard_exam_assessment_publish();
 
 -- Freeze question content once an assessment is published or has any attempt.
 create or replace function public.guard_exam_question_changes()
-returns trigger language plpgsql security definer set search_path=public as $fn$1declare v_assessment uuid; v_status text;
+returns trigger language plpgsql security definer set search_path=public as $fn$
+declare v_assessment uuid; v_status text;
 begin
  if tg_op='DELETE' and pg_trigger_depth()>1 then return old; end if;
  if tg_op='UPDATE' and new.assessment_id is distinct from old.assessment_id then
@@ -441,7 +452,8 @@ begin
  end if;
  if tg_op='DELETE' then return old; end if;
  return new;
-end $fn$1
+end $fn$
+
 drop trigger if exists guard_exam_question_changes on public.exam_questions;
 create trigger guard_exam_question_changes before insert or update or delete on public.exam_questions
 for each row execute function public.guard_exam_question_changes();
@@ -458,7 +470,8 @@ grant execute on function public.submit_exam_attempt(uuid,jsonb) to authenticate
 
 -- Keep discussion ownership and course scope immutable for ordinary authors.
 create or replace function public.guard_course_discussion_update()
-returns trigger language plpgsql security definer set search_path=public as $fn$1begin
+returns trigger language plpgsql security definer set search_path=public as $fn$
+begin
  if old.author_id=auth.uid() and not public.has_any_role(array['lecturer','registrar','super_admin']::public.app_role[]) then
    if new.author_id is distinct from old.author_id or new.course_id is distinct from old.course_id
       or new.session_id is distinct from old.session_id or new.status is distinct from old.status then
@@ -466,7 +479,8 @@ returns trigger language plpgsql security definer set search_path=public as $fn$
    end if;
  end if;
  return new;
-end $fn$1
+end $fn$
+
 drop trigger if exists guard_course_discussion_update on public.course_discussions;
 create trigger guard_course_discussion_update before update on public.course_discussions
 for each row execute function public.guard_course_discussion_update();
