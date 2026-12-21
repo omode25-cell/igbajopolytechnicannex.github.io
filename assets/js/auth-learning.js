@@ -57,7 +57,9 @@ async function start(a){
  if(attemptId)throw Error("Finish or submit your current examination before starting another.");
  if(!confirm("Start this timed examination now? The server enforces the attempt limit and expiry."))return;
  const id=await checked(IgbajoBackend.startExamAttempt(a.id));
- await openAttempt(id,a.title,a.instructions,Date.now()+Number(a.duration_minutes)*60000);
+ const details=await checked(IgbajoBackend.getExamAttemptDetails(id));
+ if(!details?.expires_at)throw Error("The server did not return the examination expiry time. You can resume this attempt from your history.");
+ await openAttempt(id,a.title,a.instructions,new Date(details.expires_at).getTime());
 }
 async function resumeAttempt(a){
  if(attemptId&&attemptId!==a.id)throw Error("Another examination attempt is already open. Submit it before switching attempts.");
