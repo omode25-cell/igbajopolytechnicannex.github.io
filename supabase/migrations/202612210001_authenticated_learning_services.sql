@@ -411,27 +411,41 @@ on conflict(id) do update set
  allowed_mime_types=excluded.allowed_mime_types;
 
 drop policy if exists "library members read private resources" on storage.objects;
-create policy "library members read private resources" on storage.objects
-for select to authenticated using (
- bucket_id='institutional-library' and (
-  public.is_current_user_library_manager()
-  or exists(
-   select 1 from public.library_resources r
-   where r.storage_path=name and r.status='published' and r.visibility='institution'
-  )
-  or exists(
-   select 1 from public.library_resources r
-   where r.storage_path=name and r.status='published' and r.visibility='enrolled_course'
-     and public.is_enrolled_student(r.course_id,r.session_id)
+create or replace function public.can_read_institutional_library_object(p_path text)
+returns boolean language sql stable security definer set search_path=public
+set row_security=off
+as $fn$
+ select exists(
+  select 1 from public.library_resources r
+  where r.storage_path=p_path and (
+   public.is_current_user_library_manager()
+   or (r.status='published' and r.visibility='institution' and public.is_active_institutional_user())
+   or (r.status='published' and r.visibility='enrolled_course' and public.is_enrolled_student(r.course_id,r.session_id))
   )
  )
+$fn$;
+create or replace function public.can_upload_institutional_library_object(p_path text,p_owner uuid)
+returns boolean language sql stable security definer set search_path=public
+set row_security=off
+as $fn$
+ select p_owner=auth.uid()
+  and split_part(p_path,'/',1)=auth.uid()::text
+  and public.is_current_user_library_manager()
+$fn$;
+revoke all on function public.can_read_institutional_library_object(text) from public, anon;
+revoke all on function public.can_upload_institutional_library_object(text,uuid) from public, anon;
+grant execute on function public.can_read_institutional_library_object(text) to authenticated;
+grant execute on function public.can_upload_institutional_library_object(text,uuid) to authenticated;
+
+create policy "library members read private resources" on storage.objects
+for select to authenticated using (
+ bucket_id='institutional-library' and public.can_read_institutional_library_object(name)
 );
 drop policy if exists "library managers upload private resources" on storage.objects;
 create policy "library managers upload private resources" on storage.objects
 for insert to authenticated with check (
  bucket_id='institutional-library'
- and public.is_current_user_library_manager()
- and (storage.foldername(name))[1]=auth.uid()::text
+ and public.can_upload_institutional_library_object(name,owner_id)
 );
 drop policy if exists "library managers delete private resources" on storage.objects;
 create policy "library managers delete private resources" on storage.objects
