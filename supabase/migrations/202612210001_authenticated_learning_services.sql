@@ -96,10 +96,41 @@ declare v_user uuid; v_payload jsonb;
 begin
  select s.user_id into v_user from public.exam_attempts a join public.student_records s on s.id=a.student_id where a.id=p_attempt_id and a.status='in_progress' and a.expires_at>now();
  if v_user is distinct from auth.uid() then raise exception 'Attempt not found, expired or not accessible'; end if;
- select coalesce(jsonb_agg(jsonb_build_object('id',q.id,'prompt',q.prompt,'options',q.options,'points',q.points,'sort_order',q.sort_order) order by q.sort_order),'[]'::jsonb)
- into v_payload from public.exam_questions q join public.exam_attempts a on a.assessment_id=q.assessment_id where a.id=p_attempt_id;
+ select coalesce(jsonb_agg(jsonb_build_object('id',q.id,'prompt',q.prompt,'options',q.options,'points',q.points,'sort_order',q.sort_order,'selected_option',r.selected_option) order by q.sort_order),'[]'::jsonb)
+ into v_payload from public.exam_questions q join public.exam_attempts a on a.assessment_id=q.assessment_id
+ left join public.exam_responses r on r.attempt_id=p_attempt_id and r.question_id=q.id
+ where a.id=p_attempt_id;
  return v_payload;
 end $$;
+create or replace function public.save_exam_attempt_answers(p_attempt_id uuid,p_answers jsonb)
+returns jsonb language plpgsql security definer set search_path=public
+as $
+declare v_student uuid; v_assessment uuid; v_expiry timestamptz; v_status text; v_item jsonb; v_q public.exam_questions%rowtype; v_choice integer; v_count integer:=0;
+begin
+ select a.student_id,a.assessment_id,a.expires_at,a.status
+ into v_student,v_assessment,v_expiry,v_status
+ from public.exam_attempts a join public.student_records s on s.id=a.student_id
+ where a.id=p_attempt_id and s.user_id=auth.uid() for update;
+ if not found or v_status<>'in_progress' then raise exception 'Active attempt not found'; end if;
+ if jsonb_typeof(p_answers)<>'array' then raise exception 'Answers must be an array'; end if;
+ if now()>=v_expiry then
+  update public.exam_attempts set status='expired',submitted_at=now() where id=p_attempt_id;
+  return jsonb_build_object('status','expired','saved_count',0);
+ end if;
+ for v_item in select value from jsonb_array_elements(p_answers) loop
+  v_count:=v_count+1;
+  if v_count>200 then raise exception 'Too many answers'; end if;
+  select * into v_q from public.exam_questions where id=(v_item->>'question_id')::uuid and assessment_id=v_assessment;
+  if not found then raise exception 'Question does not belong to this assessment'; end if;
+  v_choice:=(v_item->>'selected_option')::integer;
+  if v_choice<0 or v_choice>=jsonb_array_length(v_q.options) then raise exception 'Invalid answer option'; end if;
+  insert into public.exam_responses(attempt_id,question_id,selected_option,is_correct,awarded_points)
+  values(p_attempt_id,v_q.id,v_choice,v_choice=v_q.correct_option,case when v_choice=v_q.correct_option then v_q.points else 0 end)
+  on conflict(attempt_id,question_id) do update set selected_option=excluded.selected_option,is_correct=excluded.is_correct,awarded_points=excluded.awarded_points,answered_at=now();
+ end loop;
+ return jsonb_build_object('status','saved','saved_count',v_count);
+end $;
+
 create or replace function public.submit_exam_attempt(p_attempt_id uuid,p_answers jsonb)
 returns jsonb language plpgsql security definer set search_path=public
 as $$
@@ -359,9 +390,11 @@ for each row execute function public.guard_exam_question_changes();
 -- Only authenticated users may invoke privileged examination RPCs.
 revoke all on function public.start_exam_attempt(uuid) from public, anon;
 revoke all on function public.get_exam_attempt_questions(uuid) from public, anon;
+revoke all on function public.save_exam_attempt_answers(uuid,jsonb) from public, anon;
 revoke all on function public.submit_exam_attempt(uuid,jsonb) from public, anon;
 grant execute on function public.start_exam_attempt(uuid) to authenticated;
 grant execute on function public.get_exam_attempt_questions(uuid) to authenticated;
+grant execute on function public.save_exam_attempt_answers(uuid,jsonb) to authenticated;
 grant execute on function public.submit_exam_attempt(uuid,jsonb) to authenticated;
 
 -- Keep discussion ownership and course scope immutable for ordinary authors.
