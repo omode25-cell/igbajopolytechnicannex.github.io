@@ -911,6 +911,11 @@
   async function deleteExamQuestion(questionId) {
     return requireClient().from("exam_questions").delete().eq("id",questionId);
   }
+  async function listExamAttemptResponses(attemptId) {
+    return requireClient().from("exam_responses")
+      .select("id,selected_option,is_correct,awarded_points,exam_questions(prompt,options,correct_option,points)")
+      .eq("attempt_id",attemptId).order("answered_at");
+  }
   async function listAssessmentAttempts(assessmentId) {
     return requireClient().from("exam_attempts").select("id,student_id,started_at,expires_at,submitted_at,status,score,total_points,student_records(matric_number,profiles(full_name))").eq("assessment_id",assessmentId).order("created_at",{ascending:false});
   }
@@ -999,7 +1004,7 @@
     listCourseDiscussions, createCourseDiscussion, replyToCourseDiscussion,
     listLibraryResources, createLibraryResource, uploadLibraryResourceFile, deleteLibraryResourceFile, createSignedLibraryResourceUrl,
     listMySupportTickets, createSupportTicket, addSupportTicketMessage, updateSupportTicket,
-    getMyCourseContexts, listTeachingExamAssessments, createExamAssessment, addExamQuestion, updateExamQuestion, listExamQuestions, deleteExamQuestion, listAssessmentAttempts,
+    getMyCourseContexts, listTeachingExamAssessments, createExamAssessment, addExamQuestion, updateExamQuestion, listExamQuestions, deleteExamQuestion, listAssessmentAttempts, listExamAttemptResponses,
     updateCourseDiscussion, updateCourseDiscussionReply, updateLibraryResource, listSupportQueue
   });
 })();
