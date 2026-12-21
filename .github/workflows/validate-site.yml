@@ -80,6 +80,7 @@ jobs:
             echo "Applying $migration"
             psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
           done
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tools/test_authenticated_learning_services.sql
       - name: Validate institutional import templates and cross-file references
         run: |
           python3 tools/validate_imports.py
@@ -95,7 +96,7 @@ jobs:
               "index.html", "404.html", "admissions.html", "student-services.html",
               "student-portal.html", "staff-workspace.html", "lecturer-workspace.html",
               "registry-workspace.html", "bursary-workspace.html",
-              "academic-records-workspace.html", "academic-operations.html", "ict-admin.html", "backend-status.html", "learning-hub.html", "authenticated-learning-services.html", "authenticated-learning-services.html", "digital-campus-handbook.html",
+              "academic-records-workspace.html", "academic-operations.html", "ict-admin.html", "backend-status.html", "learning-hub.html", "authenticated-learning-services.html", "digital-campus-handbook.html",
               "assets/css/global.css", "assets/css/learning-hub.css", "assets/css/auth-learning.css", "assets/js/learning-hub.js", "assets/js/app.js", "assets/js/backend-config.js", "assets/js/backend-ready.js", "assets/js/auth-learning.js", "robots.txt", "sitemap.xml",
               "supabase/migrations/202612180001_initial_institutional_schema.sql",
               "supabase/migrations/202612180002_academic_workflows.sql",
@@ -117,7 +118,7 @@ jobs:
               "supabase/migrations/202612210001_authenticated_learning_services.sql",
               "tools/validate_imports.py",
               "tools/test_validate_imports.py",
-              "tools/test_backend_config.js", "tools/test_learning_hub.js",
+              "tools/test_backend_config.js", "tools/test_learning_hub.js", "tools/test_authenticated_learning_services.sql",
               "data-import/templates/programmes.csv",
               "data-import/templates/academic_sessions.csv",
               "data-import/templates/students.csv",
