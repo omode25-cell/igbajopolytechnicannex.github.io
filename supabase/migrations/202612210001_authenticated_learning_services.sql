@@ -107,7 +107,7 @@ begin
  if (select count(*) from public.exam_attempts where assessment_id=p_assessment_id and student_id=v_student and status in ('in_progress','submitted','expired')) >= v_assessment.attempt_limit then raise exception 'Attempt limit reached'; end if;
  insert into public.exam_attempts(assessment_id,student_id,expires_at) values(p_assessment_id,v_student,now()+make_interval(mins=>v_assessment.duration_minutes)) returning id into v_attempt;
  return v_attempt;
-end $fn$
+end $fn$;
 
 create or replace function public.get_exam_attempt_questions(p_attempt_id uuid)
 returns jsonb language plpgsql security definer set search_path=public
@@ -149,7 +149,7 @@ begin
   on conflict(attempt_id,question_id) do update set selected_option=excluded.selected_option,is_correct=excluded.is_correct,awarded_points=excluded.awarded_points,answered_at=now();
  end loop;
  return jsonb_build_object('status','saved','saved_count',v_count);
-end $fn$
+end $fn$;
 
 
 create or replace function public.submit_exam_attempt(p_attempt_id uuid,p_answers jsonb)
@@ -355,7 +355,7 @@ begin
   new.resolution_note:=null;
  end if;
  return new;
-end $fn$
+end $fn$;
 
 drop trigger if exists guard_support_ticket_insert on public.student_support_tickets;
 create trigger guard_support_ticket_insert before insert on public.student_support_tickets
@@ -408,7 +408,7 @@ begin
   raise exception 'Assessment creator cannot be changed';
  end if;
  return new;
-end $fn$
+end $fn$;
 
 drop trigger if exists guard_exam_assessment_creator on public.exam_assessments;
 create trigger guard_exam_assessment_creator before update on public.exam_assessments
@@ -427,7 +427,7 @@ begin
    raise exception 'An assessment with attempts cannot be returned to draft';
  end if;
  return new;
-end $fn$
+end $fn$;
 
 drop trigger if exists guard_exam_assessment_publish on public.exam_assessments;
 create trigger guard_exam_assessment_publish before update of status on public.exam_assessments
@@ -460,7 +460,7 @@ begin
  end if;
  if tg_op='DELETE' then return old; end if;
  return new;
-end $fn$
+end $fn$;
 
 drop trigger if exists guard_exam_question_changes on public.exam_questions;
 create trigger guard_exam_question_changes before insert or update or delete on public.exam_questions
@@ -487,7 +487,7 @@ begin
    end if;
  end if;
  return new;
-end $fn$
+end $fn$;
 
 drop trigger if exists guard_course_discussion_update on public.course_discussions;
 create trigger guard_course_discussion_update before update on public.course_discussions
