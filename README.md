@@ -53,3 +53,6 @@ The deployed `learning-hub.html` adds browser-preview practice quizzes with answ
 The `digital-campus-handbook.html` route and `DIGITAL_CAMPUS_HANDBOOK.md` document explain applicant, student, lecturer, Registry, Bursary and ICT workflows, security practices and production activation gates.
 
 A GitHub Actions workflow packages the current repository source into a downloadable ZIP artifact named `igbajo-digital-campus-source` after each push to `main` (and can also be run manually). It excludes local secret environment files.
+
+
+Learning Hub preview data controls now handle unavailable browser storage, prevent duplicate quiz submission, and provide explicit JSON export and confirmed local erasure. These are device-local controls only; they do not synchronise or delete institutional backend records.
