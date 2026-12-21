@@ -830,6 +830,12 @@
     return requireClient().from("student_support_tickets").update({status,priority,assigned_to:assignedTo||null,resolution_note:resolutionNote||null}).eq("id",ticketId).select().single();
   }
 
+  async function getMyCourseContexts() {
+    const student=await getMyStudentRecord();
+    if(student.error) throw student.error;
+    if(!student.data) return {data:[],error:null};
+    return requireClient().from("course_enrollments").select("course_id,session_id,courses(code,title)").eq("student_id",student.data.id).eq("status","registered");
+  }
   async function listTeachingExamAssessments(courseId) {
     let query=requireClient().from("exam_assessments").select("id,course_id,session_id,title,instructions,duration_minutes,available_from,available_until,attempt_limit,pass_mark,status,courses(code,title)").order("created_at",{ascending:false});
     if(courseId) query=query.eq("course_id",courseId);
@@ -923,7 +929,7 @@
     listCourseDiscussions, createCourseDiscussion, replyToCourseDiscussion,
     listLibraryResources, createLibraryResource,
     listMySupportTickets, createSupportTicket, addSupportTicketMessage, updateSupportTicket,
-    listTeachingExamAssessments, createExamAssessment, addExamQuestion, listAssessmentAttempts,
+    getMyCourseContexts, listTeachingExamAssessments, createExamAssessment, addExamQuestion, listAssessmentAttempts,
     updateCourseDiscussion, updateLibraryResource, listSupportQueue
   });
 })();
