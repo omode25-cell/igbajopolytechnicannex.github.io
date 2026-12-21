@@ -359,6 +359,7 @@ do $test$
 declare v_ticket uuid; v_probe integer;
 begin
  if not public.is_current_user_library_manager() then raise exception 'CI registrar was not recognised as a library manager'; end if;
+ if not public.can_upload_institutional_library_object('30000000-0000-4000-8000-000000000003/ci-test.pdf',auth.uid()) then raise exception 'CI registrar failed private library upload helper'; end if;
  select count(*) into v_probe from public.library_resources;
  raise notice 'Library resource RLS probe: % rows',v_probe;
  select count(*) into v_probe from storage.objects;
