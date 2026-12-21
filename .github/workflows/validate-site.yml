@@ -113,6 +113,7 @@ jobs:
               "supabase/migrations/202612180015_application_status_state_machine.sql",
               "supabase/migrations/202612180016_application_reference_numbers.sql",
               "supabase/migrations/202612190001_course_learning_units.sql",
+              "supabase/migrations/202612210001_authenticated_learning_services.sql",
               "tools/validate_imports.py",
               "tools/test_validate_imports.py",
               "tools/test_backend_config.js", "tools/test_learning_hub.js",
