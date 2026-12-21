@@ -350,10 +350,10 @@ for select to authenticated using (status='published' and visibility='enrolled_c
 create policy "staff read library resources" on public.library_resources
 for select to authenticated using (public.is_current_user_library_manager() or (course_id is not null and public.is_assigned_lecturer(course_id,session_id)));
 create policy "staff insert library resources" on public.library_resources
-for insert to authenticated with check (uploaded_by=auth.uid() and public.has_any_role(array['lecturer','registrar','ict_admin','super_admin']::public.app_role[]));
+for insert to authenticated with check (uploaded_by=auth.uid() and public.is_current_user_library_manager());
 create policy "staff update library resources" on public.library_resources
-for update to authenticated using (public.has_any_role(array['lecturer','registrar','ict_admin','super_admin']::public.app_role[]))
-with check (public.has_any_role(array['lecturer','registrar','ict_admin','super_admin']::public.app_role[]));
+for update to authenticated using (public.is_current_user_library_manager())
+with check (public.is_current_user_library_manager());
 create policy "staff delete library resources" on public.library_resources
 for delete to authenticated using (public.is_current_user_library_admin());
 
@@ -389,7 +389,7 @@ drop policy if exists "library members read private resources" on storage.object
 create policy "library members read private resources" on storage.objects
 for select to authenticated using (
  bucket_id='institutional-library' and (
-  public.has_any_role(array['lecturer','registrar','ict_admin','super_admin']::public.app_role[])
+  public.is_current_user_library_manager()
   or exists(
    select 1 from public.library_resources r
    where r.storage_path=name and r.status='published' and r.visibility='institution'
@@ -405,14 +405,14 @@ drop policy if exists "library managers upload private resources" on storage.obj
 create policy "library managers upload private resources" on storage.objects
 for insert to authenticated with check (
  bucket_id='institutional-library'
- and public.has_any_role(array['lecturer','registrar','ict_admin','super_admin']::public.app_role[])
+ and public.is_current_user_library_manager()
  and (storage.foldername(name))[1]=auth.uid()::text
 );
 drop policy if exists "library managers delete private resources" on storage.objects;
 create policy "library managers delete private resources" on storage.objects
 for delete to authenticated using (
  bucket_id='institutional-library'
- and public.has_any_role(array['registrar','ict_admin','super_admin']::public.app_role[])
+ and public.is_current_user_library_admin()
 );
 
 create table if not exists public.student_support_tickets (
