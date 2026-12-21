@@ -922,9 +922,11 @@
   async function updateLibraryResource({resourceId,status,visibility}) {
     return requireClient().from("library_resources").update({status,visibility}).eq("id",resourceId).select().single();
   }
-  async function listSupportQueue({status,limit=100,offset=0}={}) {
+  async function listSupportQueue({status,queryText,limit=100,offset=0}={}) {
     let query=requireClient().from("student_support_tickets").select("id,ticket_number,requester_id,category,subject,description,status,priority,assigned_to,resolution_note,created_at,updated_at,student_support_messages(id,author_id,body,internal_note,created_at)").order("created_at",{ascending:false});
     if(status) query=query.eq("status",status);
+    const term=String(queryText||"").normalize("NFKC").trim().replace(/[^a-zA-Z0-9\s-]/g," ").replace(/\s+/g," ").slice(0,80);
+    if(term) query=query.or("ticket_number.ilike.%"+term+"%,subject.ilike.%"+term+"%,description.ilike.%"+term+"%,category.ilike.%"+term+"%");
     const start=Math.max(0,Number(offset)||0),size=Math.min(Math.max(Number(limit)||100,1),200);
     return query.range(start,start+size-1);
   }
