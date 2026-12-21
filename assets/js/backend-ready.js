@@ -899,6 +899,10 @@
   async function listAssessmentAttempts(assessmentId) {
     return requireClient().from("exam_attempts").select("id,student_id,started_at,expires_at,submitted_at,status,score,total_points,student_records(matric_number,profiles(full_name))").eq("assessment_id",assessmentId).order("created_at",{ascending:false});
   }
+  async function updateCourseDiscussionReply({replyId,status}) {
+    if(!["published","hidden"].includes(status)) throw new Error("Invalid reply moderation status.");
+    return requireClient().from("course_discussion_replies").update({status}).eq("id",replyId).select().single();
+  }
   async function updateCourseDiscussion({discussionId,status}) {
     return requireClient().from("course_discussions").update({status}).eq("id",discussionId).select().single();
   }
@@ -978,6 +982,6 @@
     listLibraryResources, createLibraryResource, uploadLibraryResourceFile, createSignedLibraryResourceUrl,
     listMySupportTickets, createSupportTicket, addSupportTicketMessage, updateSupportTicket,
     getMyCourseContexts, listTeachingExamAssessments, createExamAssessment, addExamQuestion, updateExamQuestion, listExamQuestions, deleteExamQuestion, listAssessmentAttempts,
-    updateCourseDiscussion, updateLibraryResource, listSupportQueue
+    updateCourseDiscussion, updateCourseDiscussionReply, updateLibraryResource, listSupportQueue
   });
 })();
