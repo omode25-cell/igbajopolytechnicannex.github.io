@@ -56,3 +56,9 @@ A GitHub Actions workflow packages the current repository source into a download
 
 
 Learning Hub preview data controls now handle unavailable browser storage, prevent duplicate quiz submission, and provide explicit JSON export and confirmed local erasure. These are device-local controls only; they do not synchronise or delete institutional backend records.
+
+
+## Authenticated Learning Services
+The authenticated-learning-services.html route provides role-aware interfaces for examination delivery and lecturer assessment authoring, shared course discussions and moderation, the searchable institutional library (including private PDF/Office document uploads), and student support tickets. Student examination answers are saved through an authenticated server-side RPC so an in-progress attempt can be resumed. Assessments are created as drafts, their question sets are frozen on publication, and server-side expiry/scoring remain authoritative.
+
+The service interface is not live until the institution connects its approved Supabase project, applies the ordered migrations, provisions institutional users and completes role/RLS acceptance tests. The private institutional-library storage bucket is created by migration 18. The disposable PostgreSQL CI job applies the full migration chain and runs tools/test_authenticated_learning_services.sql; tools/test_auth_learning_services.js checks interface IDs and adapter exports.
