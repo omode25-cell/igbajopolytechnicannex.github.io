@@ -24,6 +24,7 @@ const checks=[
  ["assessment publication is explicit",js.includes('updateExamAssessmentStatus(id,"published")')],
  ["question edits and deletes are supported",js.includes("updateExamQuestion")&&js.includes("deleteExamQuestion")],
  ["lecturers can review individual submitted answers",js.includes("listExamAttemptResponses")&&js.includes("reviewAttemptAnswers")],
+ ["administrators receive current-session course choices",js.includes("listInstitutionalCourses")&&js.includes("getCurrentAcademicSession")],
  ["discussion threads and replies can be moderated",js.includes("updateCourseDiscussionReply")&&js.includes("updateCourseDiscussion")],
  ["library documents use private storage",js.includes("uploadLibraryResourceFile")&&js.includes("createSignedLibraryResourceUrl")],
  ["support tickets can be assigned to the current staff member",js.includes('assignedTo:"self"')],
