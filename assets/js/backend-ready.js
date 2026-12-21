@@ -792,8 +792,9 @@
   async function listMyExamAttempts() {
     return requireClient().from("exam_attempts").select("id,assessment_id,started_at,expires_at,submitted_at,status,score,total_points,exam_assessments(title,instructions,duration_minutes)").order("created_at",{ascending:false});
   }
-  async function listCourseDiscussions(courseId) {
-    let query=requireClient().from("course_discussions").select("id,course_id,session_id,author_id,title,body,status,created_at,course_discussion_replies(id,author_id,body,status,created_at)").eq("status","published").order("created_at",{ascending:false});
+  async function listCourseDiscussions({courseId,includeHidden=false,limit=100}={}) {
+    let query=requireClient().from("course_discussions").select("id,course_id,session_id,author_id,title,body,status,created_at,course_discussion_replies(id,author_id,body,status,created_at)").order("created_at",{ascending:false}).limit(Math.min(Math.max(Number(limit)||100,1),200));
+    if(!includeHidden) query=query.eq("status","published");
     if(courseId) query=query.eq("course_id",courseId);
     return query;
   }
@@ -805,12 +806,17 @@
     const {data:{user},error}=await requireClient().auth.getUser(); if(error) throw error; if(!user) throw new Error("Sign in first.");
     return requireClient().from("course_discussion_replies").insert({discussion_id:discussionId,author_id:user.id,body:body.trim()}).select().single();
   }
-  async function listLibraryResources({courseId,category,includeDrafts=false}={}) {
+  async function listLibraryResources({courseId,category,queryText,includeDrafts=false,offset=0,limit=50}={}) {
     let query=requireClient().from("library_resources").select("id,title,description,resource_type,category,course_id,session_id,external_url,storage_path,visibility,status,created_at").order("title");
     if(!includeDrafts) query=query.eq("status","published");
     if(courseId) query=query.eq("course_id",courseId);
     if(category) query=query.eq("category",category);
-    return query;
+    if(queryText) {
+      const term=String(queryText).trim().replace(/[,%_()]/g," ").slice(0,80);
+      if(term) query=query.or("title.ilike.%"+term+"%,description.ilike.%"+term+"%,category.ilike.%"+term+"%");
+    }
+    const start=Math.max(0,Number(offset)||0),size=Math.min(Math.max(Number(limit)||50,1),100);
+    return query.range(start,start+size-1);
   }
   async function uploadLibraryResourceFile(file) {
     const client=requireClient();
@@ -909,8 +915,11 @@
   async function updateLibraryResource({resourceId,status,visibility}) {
     return requireClient().from("library_resources").update({status,visibility}).eq("id",resourceId).select().single();
   }
-  async function listSupportQueue() {
-    return requireClient().from("student_support_tickets").select("id,ticket_number,requester_id,category,subject,description,status,priority,assigned_to,resolution_note,created_at,updated_at,student_support_messages(id,author_id,body,internal_note,created_at)").order("created_at",{ascending:false});
+  async function listSupportQueue({status,limit=100,offset=0}={}) {
+    let query=requireClient().from("student_support_tickets").select("id,ticket_number,requester_id,category,subject,description,status,priority,assigned_to,resolution_note,created_at,updated_at,student_support_messages(id,author_id,body,internal_note,created_at)").order("created_at",{ascending:false});
+    if(status) query=query.eq("status",status);
+    const start=Math.max(0,Number(offset)||0),size=Math.min(Math.max(Number(limit)||100,1),200);
+    return query.range(start,start+size-1);
   }
 
   async function readiness() {
