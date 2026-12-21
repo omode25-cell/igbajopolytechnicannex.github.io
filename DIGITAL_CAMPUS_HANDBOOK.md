@@ -34,7 +34,7 @@ Use an institution-approved account for staff and enrolled students. Do not shar
 2. Review the linked student record and matriculation details.
 3. Check registration windows and register eligible courses.
 4. Review course enrolments, timetable, published learning materials and assignments.
-5. Submit assignment work before the lecturer's deadline.
+5. Submit one written response and/or one private attachment (PDF, Office document, text, JPEG or PNG) before the lecturer's deadline. The upload is limited to 25 MB; the server checks course enrolment and the due date.\n6. Return to the Student Portal to see the submission time, mark and lecturer feedback when marking is complete. You can securely reopen your submitted attachment.
 6. Check attendance records and request corrections through the appropriate process.
 7. View results only after the institutional approval workflow is complete.
 8. Submit Registry requests for deferment, resumption, reinstatement, withdrawal, clearance or programme changes.
