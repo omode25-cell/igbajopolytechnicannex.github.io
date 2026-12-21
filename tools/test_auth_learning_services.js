@@ -8,6 +8,8 @@ const migration=fs.readFileSync("supabase/migrations/202612210001_authenticated_
 const progressMigration=fs.readFileSync("supabase/migrations/202612210002_course_learning_progress.sql","utf8");
 const studentPortal=fs.readFileSync("student-portal.html","utf8");
 const lecturerWorkspace=fs.readFileSync("lecturer-workspace.html","utf8");
+const registryWorkspace=fs.readFileSync("registry-workspace.html","utf8");
+const ictWorkspace=fs.readFileSync("ict-admin.html","utf8");
 const assignmentMigration=fs.readFileSync("supabase/migrations/202612210003_assignment_file_submissions.sql","utf8");
 const ids=new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]));
 const usedIds=new Set([...js.matchAll(/\$\("([^"]+)"\)/g)].map(m=>m[1]));
@@ -18,12 +20,12 @@ const exported=new Set(exportBlock.match(/\b[A-Za-z_]\w*\b/g)||[]);
 const usedMethods=new Set([...js.matchAll(/IgbajoBackend\.([A-Za-z_]\w*)/g)].map(m=>m[1]));
 const missingMethods=[...usedMethods].filter(name=>!exported.has(name));
 assert.deepEqual(missingMethods,[],"all interface calls must map to exported backend methods");
-for (const [filename,source] of [["student-portal.html",studentPortal],["lecturer-workspace.html",lecturerWorkspace]]) {
+for (const [filename,source] of [["student-portal.html",studentPortal],["lecturer-workspace.html",lecturerWorkspace],["registry-workspace.html",registryWorkspace],["ict-admin.html",ictWorkspace]]) {
  const inline=[...source.matchAll(/<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)];
  assert.ok(inline.length>0,filename+" contains an inline application script");
  for(const match of inline) new vm.Script(match[1],{filename});
 }
-process.stdout.write("PASS inline student and lecturer workspace JavaScript syntax\n");
+process.stdout.write("PASS inline student, lecturer, Registry and ICT workspace JavaScript syntax\n");
 const checks=[
  ["native hidden attributes are toggled correctly",js.includes("node.hidden=!on")],
  ["authenticated sessions are restored",js.includes("session.data?.session")&&js.includes("activateWorkspace()")],
@@ -58,7 +60,11 @@ const checks=[
  ["assignment storage policies restrict uploads to active enrolled students",assignmentMigration.includes("public.is_enrolled_student(a.course_id,a.session_id)")&&assignmentMigration.includes("public=false")],
  ["students can view their own submitted work, marks and lecturer feedback",studentPortal.includes("listMyAssignmentSubmissions")&&studentPortal.includes("Lecturer feedback: ")&&studentPortal.includes("Mark: ")],
  ["students cannot submit empty work and can attach files",studentPortal.includes("Write a response or attach a file")&&studentPortal.includes("file.files[0]")&&adapter.includes("storage_path: storagePath")],
- ["lecturers can securely open submitted files and grade within assignment maximum",lecturerWorkspace.includes("getAssignmentSubmissionUrl")&&adapter.includes("storage_path,submitted_at,score,feedback")&&lecturerWorkspace.includes("numericScore>maxScore") ]
+ ["lecturers can securely open submitted files and grade within assignment maximum",lecturerWorkspace.includes("getAssignmentSubmissionUrl")&&adapter.includes("storage_path,submitted_at,score,feedback")&&lecturerWorkspace.includes("numericScore>maxScore") ],
+ ["lecturer workspace restores a valid active staff session after refresh",lecturerWorkspace.includes("session.data?.session")&&lecturerWorkspace.includes("await enterWorkspace(profile.data)")&&lecturerWorkspace.includes("profile.is_active")],
+ ["Registry workspace restores a valid active staff session after refresh",registryWorkspace.includes("session.data?.session")&&registryWorkspace.includes("await enterWorkspace(profile.data)")&&registryWorkspace.includes("profile.is_active")],
+ ["ICT workspace restores a valid active staff session after refresh",ictWorkspace.includes("session.data?.session")&&ictWorkspace.includes("await enterWorkspace(profile.data)")&&ictWorkspace.includes("profile.is_active")],
+ ["staff role checks reject inactive or unauthorised profiles",["lecturerWorkspace","registryWorkspace","ictWorkspace"].every(name=>({lecturerWorkspace,registryWorkspace,ictWorkspace})[name].includes("profile.is_active")&&({lecturerWorkspace,registryWorkspace,ictWorkspace})[name].includes("not active or authorised"))]
 ];
 for(const [name,ok] of checks){assert.ok(ok,name);process.stdout.write("PASS "+name+"\n");}
 process.stdout.write("PASS "+usedIds.size+" page element references and "+usedMethods.size+" backend adapter methods\n");
