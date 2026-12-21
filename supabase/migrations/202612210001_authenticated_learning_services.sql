@@ -71,26 +71,31 @@ for select to authenticated using (exists(select 1 from public.exam_attempts a j
 -- Students cannot directly select exam_questions: answer keys remain private.
 create or replace function public.start_exam_attempt(p_assessment_id uuid)
 returns uuid language plpgsql security definer set search_path=public
-as $$
+as $
 declare v_student uuid; v_assessment public.exam_assessments%rowtype; v_attempt uuid;
 begin
+ if auth.uid() is null then raise exception 'Authentication required'; end if;
  select id into v_student from public.student_records where user_id=auth.uid() and academic_status='active';
  if v_student is null then raise exception 'Active student record required'; end if;
+ perform pg_advisory_xact_lock(hashtextextended(p_assessment_id::text || ':' || v_student::text, 0));
  select * into v_assessment from public.exam_assessments where id=p_assessment_id and status='published';
  if not found then raise exception 'Assessment is not available'; end if;
  if not public.is_enrolled_student(v_assessment.course_id,v_assessment.session_id) then raise exception 'Student is not enrolled in this course'; end if;
  if (v_assessment.available_from is not null and now()<v_assessment.available_from) or (v_assessment.available_until is not null and now()>v_assessment.available_until) then raise exception 'Assessment is outside its availability window'; end if;
+ update public.exam_attempts set status='expired',submitted_at=coalesce(submitted_at,now())
+ where assessment_id=p_assessment_id and student_id=v_student and status='in_progress' and expires_at<=now();
+ if not exists(select 1 from public.exam_questions where assessment_id=p_assessment_id) then raise exception 'Assessment has no questions yet'; end if;
  if (select count(*) from public.exam_attempts where assessment_id=p_assessment_id and student_id=v_student and status in ('in_progress','submitted','expired')) >= v_assessment.attempt_limit then raise exception 'Attempt limit reached'; end if;
  insert into public.exam_attempts(assessment_id,student_id,expires_at) values(p_assessment_id,v_student,now()+make_interval(mins=>v_assessment.duration_minutes)) returning id into v_attempt;
  return v_attempt;
-end $$;
+end $;
 create or replace function public.get_exam_attempt_questions(p_attempt_id uuid)
 returns jsonb language plpgsql security definer set search_path=public
 as $$
 declare v_user uuid; v_payload jsonb;
 begin
- select s.user_id into v_user from public.exam_attempts a join public.student_records s on s.id=a.student_id where a.id=p_attempt_id and a.status='in_progress';
- if v_user is distinct from auth.uid() then raise exception 'Attempt not found or not accessible'; end if;
+ select s.user_id into v_user from public.exam_attempts a join public.student_records s on s.id=a.student_id where a.id=p_attempt_id and a.status='in_progress' and a.expires_at>now();
+ if v_user is distinct from auth.uid() then raise exception 'Attempt not found, expired or not accessible'; end if;
  select coalesce(jsonb_agg(jsonb_build_object('id',q.id,'prompt',q.prompt,'options',q.options,'points',q.points,'sort_order',q.sort_order) order by q.sort_order),'[]'::jsonb)
  into v_payload from public.exam_questions q join public.exam_attempts a on a.assessment_id=q.assessment_id where a.id=p_attempt_id;
  return v_payload;
@@ -103,7 +108,10 @@ begin
  select a.student_id,a.assessment_id,a.expires_at,a.status into v_student,v_assessment,v_expiry,v_status from public.exam_attempts a join public.student_records s on s.id=a.student_id where a.id=p_attempt_id and s.user_id=auth.uid() for update;
  if not found or v_status<>'in_progress' then raise exception 'Active attempt not found'; end if;
  if jsonb_typeof(p_answers)<>'array' then raise exception 'Answers must be an array'; end if;
- if now()>v_expiry then update public.exam_attempts set status='expired',submitted_at=now() where id=p_attempt_id; raise exception 'Attempt time has expired'; end if;
+ if now()>=v_expiry then
+   update public.exam_attempts set status='expired',submitted_at=now() where id=p_attempt_id;
+   return jsonb_build_object('status','expired','submitted',false,'message','Attempt time has expired');
+ end if;
  for v_item in select value from jsonb_array_elements(p_answers) loop
    v_count:=v_count+1;
    if v_count>200 then raise exception 'Too many answers'; end if;
@@ -185,8 +193,9 @@ create table if not exists public.library_resources (
   check(visibility<>'enrolled_course' or (course_id is not null and session_id is not null))
 );
 alter table public.library_resources enable row level security;
+drop policy if exists "read published institutional library" on public.library_resources;
 create policy "read published institutional library" on public.library_resources
-for select to authenticated using (status='published' and visibility='institution');
+for select to authenticated using (status='published' and visibility='institution' and auth.uid() is not null);
 create policy "read published course library" on public.library_resources
 for select to authenticated using (status='published' and visibility='enrolled_course' and public.is_enrolled_student(course_id,session_id));
 create policy "staff read library resources" on public.library_resources
@@ -251,6 +260,38 @@ drop trigger if exists library_resources_updated_at on public.library_resources;
 create trigger library_resources_updated_at before update on public.library_resources for each row execute function public.set_updated_at();
 drop trigger if exists student_support_tickets_updated_at on public.student_support_tickets;
 create trigger student_support_tickets_updated_at before update on public.student_support_tickets for each row execute function public.set_updated_at();
+
+-- Freeze question content once an assessment is published or has any attempt.
+create or replace function public.guard_exam_question_changes()
+returns trigger language plpgsql security definer set search_path=public as $
+declare v_assessment uuid; v_status text;
+begin
+ if tg_op='DELETE' and pg_trigger_depth()>1 then return old; end if;
+ if tg_op='UPDATE' and new.assessment_id is distinct from old.assessment_id then
+   raise exception 'A question cannot be moved to another assessment';
+ end if;
+ v_assessment:=case when tg_op='DELETE' then old.assessment_id else new.assessment_id end;
+ select status into v_status from public.exam_assessments where id=v_assessment;
+ if v_status is distinct from 'draft' then
+   raise exception 'Questions can only be changed while the assessment is a draft';
+ end if;
+ if exists(select 1 from public.exam_attempts where assessment_id=v_assessment) then
+   raise exception 'Questions cannot change after an examination attempt has started';
+ end if;
+ if tg_op='DELETE' then return old; end if;
+ return new;
+end $;
+drop trigger if exists guard_exam_question_changes on public.exam_questions;
+create trigger guard_exam_question_changes before insert or update or delete on public.exam_questions
+for each row execute function public.guard_exam_question_changes();
+
+-- Only authenticated users may invoke privileged examination RPCs.
+revoke all on function public.start_exam_attempt(uuid) from public, anon;
+revoke all on function public.get_exam_attempt_questions(uuid) from public, anon;
+revoke all on function public.submit_exam_attempt(uuid,jsonb) from public, anon;
+grant execute on function public.start_exam_attempt(uuid) to authenticated;
+grant execute on function public.get_exam_attempt_questions(uuid) to authenticated;
+grant execute on function public.submit_exam_attempt(uuid,jsonb) to authenticated;
 
 -- Keep discussion ownership and course scope immutable for ordinary authors.
 create or replace function public.guard_course_discussion_update()
