@@ -385,6 +385,21 @@
       .eq("is_published", true).order("sort_order").order("created_at");
   }
 
+  async function listMyLearningProgress() {
+    const student = await getMyStudentRecord();
+    if (student.error) throw student.error;
+    if (!student.data) return { data: [], error: null };
+    return requireClient().from("course_learning_progress")
+      .select("learning_unit_id,completed_at")
+      .eq("student_id", student.data.id);
+  }
+
+  async function setCourseLearningUnitCompletion({ unitId, completed }) {
+    return requireClient().rpc("set_course_learning_unit_completion", {
+      p_learning_unit_id: unitId, p_completed: Boolean(completed)
+    });
+  }
+
   async function createCourseLearningUnit({ courseId, sessionId, title, summary, content, resourceUrl, resourceLabel, unitType, sortOrder, published }) {
     const { data: { user }, error: userError } = await requireClient().auth.getUser();
     if (userError) throw userError;
@@ -981,7 +996,7 @@
     registerCourse, listMyTimetable, listMyAssignments, submitAssignment,
     requestVerification, listMyVerificationRequests, listMyResults,
     listMyDocuments, getMyDocumentUrl, getMyProfile,
-    listMyAssignedCourses, listCourseRoster, listCourseLearningUnits, listMyLearningUnits, createCourseLearningUnit, updateCourseLearningUnit, deleteCourseLearningUnit, createCourseAssignment, listCourseAssignments,
+    listMyAssignedCourses, listCourseRoster, listCourseLearningUnits, listMyLearningUnits, listMyLearningProgress, setCourseLearningUnitCompletion, createCourseLearningUnit, updateCourseLearningUnit, deleteCourseLearningUnit, createCourseAssignment, listCourseAssignments,
     listCourseSubmissions, gradeAssignmentSubmission, submitCourseResult,
     listResultsForModeration, approveResult, returnResult,
     listApplicationsForReview, updateApplicationStatus, matriculateApplicant, listDocumentsForReview,
