@@ -63,3 +63,9 @@ The Bursary workspace records fee assessments and payment references. It does no
 
 ## Security test matrix
 Run the staging-only role and negative-access checks in [SECURITY_TEST_MATRIX.md](SECURITY_TEST_MATRIX.md) before importing any real applicant or student data.
+
+
+## Migration 18 — authenticated learning services
+Migration 202612210001_authenticated_learning_services.sql adds secure examination attempts and server-side scoring, shared course discussions, a searchable institutional library, a private institutional-library Storage bucket, and support tickets with staff-only internal notes. It also freezes examination questions after publication, enforces attempt expiry, and limits the privileged examination RPCs to authenticated users.
+
+The CI workflow applies every migration to a disposable PostgreSQL 16 service and then runs tools/test_authenticated_learning_services.sql to check RLS activation, RPC grants, answer-key isolation, storage privacy and critical workflow guards. This is a repeatable schema regression test, not a substitute for staging-project RLS tests with real institutional users.
