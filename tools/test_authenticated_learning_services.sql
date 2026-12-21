@@ -123,6 +123,14 @@ begin
     raise exception 'Library resource attribution guard is missing';
   end if;
 
+  if not exists (
+    select 1 from pg_trigger
+    where tgrelid='storage.objects'::regclass
+      and tgname='guard_institutional_library_storage_upload' and not tgisinternal
+  ) then
+    raise exception 'Institutional library storage upload guard is missing';
+  end if;
+
   select pg_get_functiondef('public.start_exam_attempt(uuid)'::regprocedure) into v_def;
   if position('pg_advisory_xact_lock' in v_def)=0 then
     raise exception 'Examination attempt concurrency lock is missing';
