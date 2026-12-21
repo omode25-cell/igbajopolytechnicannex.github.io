@@ -342,6 +342,11 @@
     return client.from("profiles").select("id,email,full_name,role,is_active").eq("id", user.id).single();
   }
 
+  async function listInstitutionalCourses() {
+    return requireClient().from("courses")
+      .select("id,code,title,level,semester,credit_units,programme_id")
+      .eq("is_active",true).order("code");
+  }
   async function listMyAssignedCourses() {
     return requireClient().from("lecturer_course_assignments")
       .select("id,course_id,session_id,courses(id,code,title,level,semester,credit_units),academic_sessions(name)")
@@ -1004,7 +1009,7 @@
     listCourseDiscussions, createCourseDiscussion, replyToCourseDiscussion,
     listLibraryResources, createLibraryResource, uploadLibraryResourceFile, deleteLibraryResourceFile, createSignedLibraryResourceUrl,
     listMySupportTickets, createSupportTicket, addSupportTicketMessage, updateSupportTicket,
-    getMyCourseContexts, listTeachingExamAssessments, createExamAssessment, addExamQuestion, updateExamQuestion, listExamQuestions, deleteExamQuestion, listAssessmentAttempts, listExamAttemptResponses,
+    getMyCourseContexts, listInstitutionalCourses, listTeachingExamAssessments, createExamAssessment, addExamQuestion, updateExamQuestion, listExamQuestions, deleteExamQuestion, listAssessmentAttempts, listExamAttemptResponses,
     updateCourseDiscussion, updateCourseDiscussionReply, updateLibraryResource, listSupportQueue
   });
 })();
