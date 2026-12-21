@@ -32,6 +32,12 @@ begin
     raise exception 'Authenticated role is missing examination RPC execution';
   end if;
 
+  if has_function_privilege('anon','public.is_current_user_student_record(uuid)','EXECUTE')
+     or not has_function_privilege('authenticated','public.is_current_user_student_record(uuid)','EXECUTE')
+     or has_function_privilege('anon','public.is_assigned_lecturer_for_exam_attempt(uuid)','EXECUTE') then
+    raise exception 'Examination RLS helper permissions are not restricted correctly';
+  end if;
+
   if exists (
     select 1 from pg_policies
     where schemaname='public' and tablename='exam_questions'
