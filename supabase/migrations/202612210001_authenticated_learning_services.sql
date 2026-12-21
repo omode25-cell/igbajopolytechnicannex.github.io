@@ -193,7 +193,14 @@ begin
  if auth.uid() is null then raise exception 'Authentication required'; end if;
  select s.id into v_student from public.student_records s join public.profiles p on p.id=s.user_id and p.is_active=true where s.user_id=auth.uid() and s.academic_status='active';
  if v_student is null then raise exception 'Active student record required'; end if;
- perform pg_advisory_xact_lock(hashtextextended(p_assessment_id::text || ':' || v_student::text, 0));
+ -- Serialize all assessment starts for this student, not only starts for one assessment.
+ perform pg_advisory_xact_lock(hashtextextended(v_student::text, 0));
+ -- Close stale attempts before enforcing the single-active-attempt rule.
+ update public.exam_attempts set status='expired',submitted_at=coalesce(submitted_at,now())
+ where student_id=v_student and status='in_progress' and expires_at<=now();
+ if exists(select 1 from public.exam_attempts where student_id=v_student and status='in_progress' and expires_at>now()) then
+   raise exception 'Another examination attempt is already in progress; resume or submit it first';
+ end if;
  select * into v_assessment from public.exam_assessments where id=p_assessment_id and status='published';
  if not found then raise exception 'Assessment is not available'; end if;
  if not public.is_enrolled_student(v_assessment.course_id,v_assessment.session_id) then raise exception 'Student is not enrolled in this course'; end if;
