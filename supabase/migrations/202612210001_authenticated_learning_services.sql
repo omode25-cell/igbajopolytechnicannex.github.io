@@ -457,7 +457,10 @@ set row_security=off
 as $fn$
  select p_owner=auth.uid()
   and split_part(p_path,'/',1)=auth.uid()::text
-  and public.is_current_user_library_manager()
+  and exists(
+   select 1 from public.profiles p where p.id=auth.uid() and p.is_active=true
+    and p.role=any(array['lecturer','registrar','ict_admin','super_admin']::public.app_role[])
+  )
 $fn$;
 revoke all on function public.can_read_institutional_library_object(text) from public, anon;
 revoke all on function public.can_upload_institutional_library_object(text,uuid) from public, anon;
