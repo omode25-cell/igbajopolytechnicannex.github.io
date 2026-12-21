@@ -82,6 +82,7 @@ async function submitActiveAttempt(automatic=false){
  if(answerSaveTimer){clearTimeout(answerSaveTimer);answerSaveTimer=null;}
  const id=attemptId,b=$("alsAttemptForm").querySelector("button[type=submit]");
  b.disabled=true;
+ await answerSaveInFlight.catch(()=>{});
  const answers=questions.flatMap(q=>{const v=document.querySelector('input[name="q_'+q.id+'"]:checked');return v?[{question_id:q.id,selected_option:Number(v.value)}]:[];});
  try{
   const r=await checked(IgbajoBackend.submitExamAttempt(id,answers));
