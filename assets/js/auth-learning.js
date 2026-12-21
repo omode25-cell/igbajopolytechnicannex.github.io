@@ -12,10 +12,47 @@ const fill=(id,items,label)=>{const s=$(id);s.replaceChildren(new Option(label,"
 async function init(){const r=await IgbajoBackend.readiness();if(!r.configured)msg("Supabase is not configured. The authenticated services are unavailable; Learning Hub preview data remains separate.");else if(!r.database)msg(r.message,"error");else msg(r.message);}
 async function loadCourses(){if(student()){const s=await checked(IgbajoBackend.getMyStudentRecord());if(!s)throw Error("No active student record is linked to this account.");const rows=await checked(IgbajoBackend.getMyCourseContexts());courses=rows.map(x=>({value:x.course_id+"|"+x.session_id,label:(x.courses?.code||"Course")+" · "+(x.courses?.title||"")}));}else if(lecturer()){const rows=await checked(IgbajoBackend.listMyAssignedCourses());courses=rows.map(x=>({value:x.course_id+"|"+x.session_id,label:(x.courses?.code||"Course")+" · "+(x.courses?.title||"")}));}fill("alsDiscussionCourse",courses,"Choose course");fill("alsExamCourse",courses,"Choose course");}
 function tab(name){document.querySelectorAll(".als-tabs button").forEach(b=>b.classList.toggle("active",b.dataset.tab===name));document.querySelectorAll(".als-panel").forEach(p=>p.hidden=p.id!=="als-"+name);({exams:loadExams,discussions:loadDiscussions,library:loadLibrary,support:loadSupport}[name]||(()=>{}))().catch(e=>msg(e.message,"error"));}
-async function loadExams(){show("alsStudentExams",student());show("alsLecturerExams",lecturer());if(student()){const [a,h]=await Promise.all([checked(IgbajoBackend.listMyExamAssessments()),checked(IgbajoBackend.listMyExamAttempts())]);$("alsAssessmentList").replaceChildren();a.forEach(x=>{const c=card(x.title,(x.courses?.code||"")+" · "+x.duration_minutes+" minutes · "+(x.instructions||""));c.append(btn("Start examination",()=>start(x)));$("alsAssessmentList").append(c);});if(!a.length)$("alsAssessmentList").append(el("p","muted","No published assessments for your enrolled courses."));$("alsAttemptHistory").replaceChildren();h.forEach(x=>$("alsAttemptHistory").append(card(x.exam_assessments?.title||"Assessment",x.status+" · "+(x.submitted_at?new Date(x.submitted_at).toLocaleString():"Not submitted")+" · Score "+(x.score??"—")+"/"+(x.total_points??"—"))));if(!h.length)$("alsAttemptHistory").append(el("p","muted","No examination attempts yet."));}
-if(lecturer()){const rows=await checked(IgbajoBackend.listTeachingExamAssessments());fill("alsManageAssessment",rows.map(x=>({value:x.id,label:x.title+" · "+x.status})),"Choose assessment");}}
-async function start(a){if(!confirm("Start this timed examination now? The attempt limit and server timer apply."))return;attemptId=await checked(IgbajoBackend.startExamAttempt(a.id));questions=await checked(IgbajoBackend.getExamAttemptQuestions(attemptId));say("alsAttemptTitle",a.title);say("alsAttemptInstructions",a.instructions||"");say("alsAttemptExpiry","Started · "+a.duration_minutes+" minute limit");const host=$("alsQuestions");host.replaceChildren();questions.forEach((q,i)=>{const fs=el("fieldset","als-question");fs.append(el("legend","",(i+1)+". "+q.prompt+" ("+q.points+" points)"));q.options.forEach((v,j)=>{const l=el("label","als-option"),r=el("input");r.type="radio";r.name="q_"+q.id;r.value=String(j);l.append(r,el("span","",String(v)));fs.append(l);});host.append(fs);});show("alsAttemptArea",true);}
-$("alsAttemptForm").addEventListener("submit",async e=>{e.preventDefault();if(!attemptId)return;const answers=questions.flatMap(q=>{const v=document.querySelector('input[name="q_'+q.id+'"]:checked');return v?[{question_id:q.id,selected_option:Number(v.value)}]:[];});if(!confirm("Submit "+answers.length+" answered question(s)? You cannot reopen this attempt."))return;const b=e.target.querySelector("button[type=submit]");b.disabled=true;try{const r=await checked(IgbajoBackend.submitExamAttempt(attemptId,answers));say("alsAttemptMessage","Submitted. Score: "+r.score+" / "+r.total_points);attemptId=null;show("alsAttemptArea",false);await loadExams();}catch(err){say("alsAttemptMessage",err.message);b.disabled=false;}});
+async function loadExams(){
+ show("alsStudentExams",student());show("alsLecturerExams",lecturer());
+ if(student()){
+  const [available,history]=await Promise.all([checked(IgbajoBackend.listMyExamAssessments()),checked(IgbajoBackend.listMyExamAttempts())]);
+  $("alsAssessmentList").replaceChildren();
+  available.forEach(a=>{const c=card(a.title,(a.courses?.code||"Course")+" · "+a.duration_minutes+" minutes · "+(a.instructions||""));c.append(btn("Start examination",()=>start(a)));$("alsAssessmentList").append(c);});
+  if(!available.length)$("alsAssessmentList").append(el("p","muted","No published assessments are available for your enrolled courses."));
+  $("alsAttemptHistory").replaceChildren();
+  history.forEach(x=>{const c=card(x.exam_assessments?.title||"Assessment",x.status+" · "+(x.submitted_at?new Date(x.submitted_at).toLocaleString():"Started "+new Date(x.started_at).toLocaleString())+" · Score "+(x.score??"—")+"/"+(x.total_points??"—"));if(x.status==="in_progress")c.append(btn("Resume attempt",()=>resumeAttempt(x)));$("alsAttemptHistory").append(c);});
+  if(!history.length)$("alsAttemptHistory").append(el("p","muted","No examination attempts yet."));
+ }
+ if(lecturer()){
+  assessmentRows=await checked(IgbajoBackend.listTeachingExamAssessments());
+  fill("alsManageAssessment",assessmentRows.map(x=>({value:x.id,label:x.title+" · "+x.status})),"Choose assessment");
+  $("alsQuestionBank").replaceChildren();show("alsPublishAssessment",false);
+ }
+}
+async function start(a){
+ if(!confirm("Start this timed examination now? The server enforces the attempt limit and expiry."))return;
+ const id=await checked(IgbajoBackend.startExamAttempt(a.id));
+ await openAttempt(id,a.title,a.instructions,Date.now()+Number(a.duration_minutes)*60000);
+}
+async function resumeAttempt(a){
+ if(a.expires_at&&new Date(a.expires_at).getTime()<=Date.now()){say("alsAttemptMessage","This attempt has expired. Refresh your examination history.");return;}
+ await openAttempt(a.id,a.exam_assessments?.title||"Examination attempt",a.exam_assessments?.instructions||"",new Date(a.expires_at).getTime());
+}
+async function openAttempt(id,title,instructions,expiresAt){
+ attemptId=id;questions=await checked(IgbajoBackend.getExamAttemptQuestions(id));
+ if(!Array.isArray(questions))throw Error("The examination attempt is no longer available.");
+ $("alsAttemptForm").querySelector("button[type=submit]").disabled=false;
+ say("alsAttemptTitle",title);say("alsAttemptInstructions",instructions||"");
+ const host=$("alsQuestions");host.replaceChildren();
+ questions.forEach((q,i)=>{const fs=el("fieldset","als-question");fs.append(el("legend","",(i+1)+". "+q.prompt+" ("+q.points+" points)"));q.options.forEach((v,j)=>{const l=el("label","als-option"),r=el("input");r.type="radio";r.name="q_"+q.id;r.value=String(j);l.append(r,el("span","",String(v)));fs.append(l);});host.append(fs);});
+ show("alsAttemptArea",true);startAttemptTimer(expiresAt);
+}
+function startAttemptTimer(expiresAt){
+ if(attemptTimer)clearInterval(attemptTimer);
+ const tick=()=>{const left=Math.max(0,expiresAt-Date.now()),mins=Math.floor(left/60000),secs=Math.floor((left%60000)/1000);say("alsAttemptExpiry","Time remaining · "+String(mins).padStart(2,"0")+":"+String(secs).padStart(2,"0"));if(left===0){say("alsAttemptMessage","The displayed time has ended. The server will enforce expiry when you submit.");clearInterval(attemptTimer);attemptTimer=null;}};
+ tick();attemptTimer=setInterval(tick,1000);
+}
+window.addEventListener("beforeunload",e=>{if(attemptId){e.preventDefault();e.returnValue="An examination attempt is in progress.";}});
 $("alsExamCreate").addEventListener("submit",async e=>{e.preventDefault();try{const [courseId,sessionId]=$("alsExamCourse").value.split("|");const row=await checked(IgbajoBackend.createExamAssessment({courseId,sessionId,title:$("alsExamTitle").value,instructions:$("alsExamInstructions").value,durationMinutes:$("alsExamDuration").value,attemptLimit:$("alsExamAttempts").value,passMark:$("alsExamPass").value,availableFrom:$("alsExamFrom").value?new Date($("alsExamFrom").value).toISOString():null,availableUntil:$("alsExamUntil").value?new Date($("alsExamUntil").value).toISOString():null,status:$("alsExamStatus").value}));say("alsExamCreateMessage","Assessment saved. Add questions using the manager.");await loadExams();$("alsManageAssessment").value=row.id;await loadQuestionBank();}catch(err){say("alsExamCreateMessage",err.message);}});
 $("alsQuestionForm").addEventListener("submit",async e=>{e.preventDefault();try{const opts=$("alsQuestionOptions").value.split("\n").map(x=>x.trim()).filter(Boolean),correct=Number($("alsCorrectOption").value)-1;if(opts.length<2||opts.length>8||correct<0||correct>=opts.length)throw Error("Provide 2–8 options and a valid correct option number.");await checked(IgbajoBackend.addExamQuestion({assessmentId:$("alsManageAssessment").value,prompt:$("alsQuestionPrompt").value,options:opts,correctOption:correct,points:$("alsQuestionPoints").value,explanation:$("alsQuestionExplanation").value}));say("alsQuestionMessage","Question added. Answer key remains restricted to authorised staff.");e.target.reset();await loadQuestionBank();}catch(err){say("alsQuestionMessage",err.message);}});
 async function loadQuestionBank(){const id=$("alsManageAssessment").value,host=$("alsQuestionBank");host.replaceChildren();if(!id)return;const rows=await checked(IgbajoBackend.listExamQuestions(id));rows.forEach((q,index)=>{const item=card("Question "+(index+1),q.prompt+"\nOptions: "+q.options.join(" · ")+"\nCorrect option: "+(q.correct_option+1)+" · Points: "+q.points);item.append(btn("Delete question",async()=>{if(!confirm("Delete this question from the assessment?"))return;try{await checked(IgbajoBackend.deleteExamQuestion(q.id));await loadQuestionBank();}catch(err){msg(err.message,"error");}},"secondary"));host.append(item);});if(!rows.length)host.append(el("p","muted","No questions have been added yet."));}
