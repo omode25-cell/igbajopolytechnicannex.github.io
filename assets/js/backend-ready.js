@@ -810,7 +810,7 @@
     return requireClient().from("course_discussion_replies").insert({discussion_id:discussionId,author_id:user.id,body:body.trim()}).select().single();
   }
   async function listLibraryResources({courseId,category,queryText,includeDrafts=false,offset=0,limit=50}={}) {
-    let query=requireClient().from("library_resources").select("id,title,description,resource_type,category,course_id,session_id,external_url,storage_path,visibility,status,created_at").order("title");
+    let query=requireClient().from("library_resources").select("id,title,description,resource_type,category,course_id,session_id,external_url,storage_path,visibility,status,created_at,courses(code,title)").order("title");
     if(!includeDrafts) query=query.eq("status","published");
     if(courseId) query=query.eq("course_id",courseId);
     if(category) query=query.eq("category",category);
