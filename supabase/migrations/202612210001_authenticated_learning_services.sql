@@ -321,6 +321,23 @@ revoke all on function public.is_current_user_support_staff() from public, anon;
 grant execute on function public.is_active_institutional_user() to authenticated;
 grant execute on function public.is_current_user_support_staff() to authenticated;
 
+create or replace function public.is_current_user_library_manager()
+returns boolean language sql stable security definer set search_path=public
+as $fn$
+ select exists(select 1 from public.profiles p where p.id=auth.uid() and p.is_active=true
+  and p.role=any(array['lecturer','registrar','ict_admin','super_admin']::public.app_role[]))
+$fn$;
+create or replace function public.is_current_user_library_admin()
+returns boolean language sql stable security definer set search_path=public
+as $fn$
+ select exists(select 1 from public.profiles p where p.id=auth.uid() and p.is_active=true
+  and p.role=any(array['registrar','ict_admin','super_admin']::public.app_role[]))
+$fn$;
+revoke all on function public.is_current_user_library_manager() from public, anon;
+revoke all on function public.is_current_user_library_admin() from public, anon;
+grant execute on function public.is_current_user_library_manager() to authenticated;
+grant execute on function public.is_current_user_library_admin() to authenticated;
+
 alter table public.library_resources enable row level security;
 drop policy if exists "read published institutional library" on public.library_resources;
 create policy "read published institutional library" on public.library_resources
@@ -331,14 +348,14 @@ for select to authenticated using (
 create policy "read published course library" on public.library_resources
 for select to authenticated using (status='published' and visibility='enrolled_course' and public.is_enrolled_student(course_id,session_id));
 create policy "staff read library resources" on public.library_resources
-for select to authenticated using (public.has_any_role(array['lecturer','registrar','ict_admin','super_admin']::public.app_role[]) or (course_id is not null and public.is_assigned_lecturer(course_id,session_id)));
+for select to authenticated using (public.is_current_user_library_manager() or (course_id is not null and public.is_assigned_lecturer(course_id,session_id)));
 create policy "staff insert library resources" on public.library_resources
 for insert to authenticated with check (uploaded_by=auth.uid() and public.has_any_role(array['lecturer','registrar','ict_admin','super_admin']::public.app_role[]));
 create policy "staff update library resources" on public.library_resources
 for update to authenticated using (public.has_any_role(array['lecturer','registrar','ict_admin','super_admin']::public.app_role[]))
 with check (public.has_any_role(array['lecturer','registrar','ict_admin','super_admin']::public.app_role[]));
 create policy "staff delete library resources" on public.library_resources
-for delete to authenticated using (public.has_any_role(array['registrar','ict_admin','super_admin']::public.app_role[]));
+for delete to authenticated using (public.is_current_user_library_admin());
 
 create or replace function public.guard_library_resource_owner()
 returns trigger language plpgsql security definer set search_path=public as $fn$
