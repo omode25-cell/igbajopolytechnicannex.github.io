@@ -253,6 +253,25 @@ begin
  exception when others then v_blocked:=true;
  end;
  if not v_blocked then raise exception 'Student was able to create a staff-only internal note'; end if;
+
+ insert into public.course_discussions(id,course_id,session_id,author_id,title,body,status)
+ values('f0000000-0000-4000-8000-00000000000f','60000000-0000-4000-8000-000000000006','50000000-0000-4000-8000-000000000005','10000000-0000-4000-8000-000000000001','CI Forum Thread','Synthetic shared discussion','published');
+ insert into public.course_discussion_replies(id,discussion_id,author_id,body,status)
+ values('f1000000-0000-4000-8000-000000000010','f0000000-0000-4000-8000-00000000000f','10000000-0000-4000-8000-000000000001','Synthetic reply','published');
+ if (select count(*) from public.course_discussions where id='f0000000-0000-4000-8000-00000000000f')<>1
+    or (select count(*) from public.course_discussion_replies where id='f1000000-0000-4000-8000-000000000010')<>1 then
+  raise exception 'Enrolled student cannot create or read a shared course discussion';
+ end if;
+ v_blocked:=false;
+ begin
+  update public.course_discussions set status='hidden' where id='f0000000-0000-4000-8000-00000000000f';
+ exception when others then v_blocked:=true;
+ end;
+ if not v_blocked then raise exception 'Discussion author was able to moderate their own thread'; end if;
+ update public.course_discussion_replies set status='hidden' where id='f1000000-0000-4000-8000-000000000010';
+ if (select status from public.course_discussion_replies where id='f1000000-0000-4000-8000-000000000010')<>'published' then
+  raise exception 'Student was able to moderate a discussion reply';
+ end if;
 end $test$;
 
 reset role;
@@ -293,6 +312,12 @@ begin
  exception when others then v_blocked:=true;
  end;
  if not v_blocked then raise exception 'A lecturer could forge an assessment creator identity'; end if;
+ update public.course_discussions set status='hidden' where id='f0000000-0000-4000-8000-00000000000f';
+ update public.course_discussion_replies set status='hidden' where id='f1000000-0000-4000-8000-000000000010';
+ if (select count(*) from public.course_discussions where id='f0000000-0000-4000-8000-00000000000f')<>1
+    or (select status from public.course_discussion_replies where id='f1000000-0000-4000-8000-000000000010')<>'hidden' then
+  raise exception 'Assigned lecturer cannot moderate a course thread and reply';
+ end if;
 end $test$;
 
 reset role;
@@ -336,6 +361,10 @@ begin
  select id into v_ticket from public.student_support_tickets where subject='CI support test';
  if (select count(*) from public.student_support_messages where ticket_id=v_ticket and internal_note)<>0 then
   raise exception 'Student can read staff-only internal support notes';
+ end if;
+ if (select count(*) from public.course_discussions where id='f0000000-0000-4000-8000-00000000000f')<>0
+    or (select count(*) from public.course_discussion_replies where id='f1000000-0000-4000-8000-000000000010')<>0 then
+  raise exception 'Student can read a hidden discussion thread or reply';
  end if;
 end $test$;
 reset role;
