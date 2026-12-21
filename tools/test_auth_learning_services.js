@@ -43,7 +43,12 @@ const checks=[
  ["lesson completion is validated by the server against active enrolment",progressMigration.includes("is_enrolled_student(v_course,v_session)")&&progressMigration.includes("is_published")],
  ["students can see and update lesson completion in the portal",studentPortal.includes("renderLearningUnits(learningUnits.data||[],learningProgress.data||[])")&&studentPortal.includes("setCourseLearningUnitCompletion")],
  ["learning progress RPC is exported by the backend adapter",adapter.includes("setCourseLearningUnitCompletion")&&adapter.includes("set_course_learning_unit_completion")],
- ["backend readiness requires the LMS progress table",adapter.includes('"course_learning_progress"')]
+ ["backend readiness requires the LMS progress table",adapter.includes('"course_learning_progress"')],
+ ["assignment file uploads use a private bucket with a 25 MB limit",progressMigration.length>0&&adapter.includes('course-assignment-submissions')&&adapter.includes('25 * 1024 * 1024')],
+ ["assignment storage policies restrict uploads to active enrolled students",fs.readFileSync("supabase/migrations/202612210003_assignment_file_submissions.sql","utf8").includes("public.is_enrolled_student(a.course_id,a.session_id)")&&fs.readFileSync("supabase/migrations/202612210003_assignment_file_submissions.sql","utf8").includes("public=false")],
+ ["students can view their own submitted work, marks and lecturer feedback",studentPortal.includes("listMyAssignmentSubmissions")&&studentPortal.includes("Lecturer feedback: ")&&studentPortal.includes("Mark: ")],
+ ["students cannot submit empty work and can attach files",studentPortal.includes("Write a response or attach a file")&&studentPortal.includes("file.files[0]")&&adapter.includes("storage_path: storagePath")],
+ ["lecturers can securely open submitted files and grade within assignment maximum",html.includes("getAssignmentSubmissionUrl")&&adapter.includes("storage_path,submitted_at,score,feedback")&&js.includes("numericScore>maxScore") ]
 ];
 for(const [name,ok] of checks){assert.ok(ok,name);process.stdout.write("PASS "+name+"\n");}
 process.stdout.write("PASS "+usedIds.size+" page element references and "+usedMethods.size+" backend adapter methods\n");
