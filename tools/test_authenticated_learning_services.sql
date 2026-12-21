@@ -128,8 +128,10 @@ begin
 
 
   select pg_get_functiondef('public.start_exam_attempt(uuid)'::regprocedure) into v_def;
-  if position('pg_advisory_xact_lock' in v_def)=0 then
-    raise exception 'Examination attempt concurrency lock is missing';
+  if position('pg_advisory_xact_lock' in v_def)=0
+     or position('hashtextextended(v_student::text, 0)' in v_def)=0
+     or position('Another examination attempt is already in progress' in v_def)=0 then
+    raise exception 'Per-student active examination concurrency guard is missing';
   end if;
 
   if not exists (
@@ -220,7 +222,11 @@ insert into public.exam_assessments(id,course_id,session_id,title,instructions,d
 values('80000000-0000-4000-8000-000000000008','60000000-0000-4000-8000-000000000006','50000000-0000-4000-8000-000000000005','CI Secure Exam','Answer the test question.',15,1,50,'draft','20000000-0000-4000-8000-000000000002');
 insert into public.exam_questions(id,assessment_id,prompt,options,correct_option,points,sort_order)
 values('90000000-0000-4000-8000-000000000009','80000000-0000-4000-8000-000000000008','Which option is correct?','["Incorrect","Correct"]'::jsonb,1,2,0);
-update public.exam_assessments set status='published' where id='80000000-0000-4000-8000-000000000008';
+insert into public.exam_assessments(id,course_id,session_id,title,instructions,duration_minutes,attempt_limit,pass_mark,status,created_by)
+values('81000000-0000-4000-8000-000000000018','60000000-0000-4000-8000-000000000006','50000000-0000-4000-8000-000000000005','CI Second Exam','Second active-attempt guard test.',15,2,50,'draft','20000000-0000-4000-8000-000000000002');
+insert into public.exam_questions(id,assessment_id,prompt,options,correct_option,points,sort_order)
+values('91000000-0000-4000-8000-000000000019','81000000-0000-4000-8000-000000000018','Second test question?','["A","B"]'::jsonb,0,1,0);
+update public.exam_assessments set status='published' where id in ('80000000-0000-4000-8000-000000000008','81000000-0000-4000-8000-000000000018');
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
@@ -237,6 +243,12 @@ begin
   raise exception 'Student can directly read examination answer-key rows';
  end if;
  v_attempt:=public.start_exam_attempt('80000000-0000-4000-8000-000000000008');
+ v_blocked:=false;
+ begin
+  perform public.start_exam_attempt('81000000-0000-4000-8000-000000000018');
+ exception when others then v_blocked:=true;
+ end;
+ if not v_blocked then raise exception 'Student was able to start two simultaneous examinations'; end if;
  v_payload:=public.get_exam_attempt_questions(v_attempt);
  if jsonb_array_length(v_payload)<>1 or v_payload::text like '%correct_option%' then
   raise exception 'Exam question RPC returned answer-key data or an incorrect question set';
