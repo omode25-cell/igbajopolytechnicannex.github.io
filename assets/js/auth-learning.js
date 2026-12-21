@@ -9,10 +9,12 @@ const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=
 const btn=(txt,fn,cls)=>{const b=el("button",cls||"",txt);b.type="button";b.addEventListener("click",fn);return b;};
 const card=(title,body)=>{const n=el("article","als-item");n.append(el("h4","",title),el("p","",body));return n;};
 const fill=(id,items,label)=>{const s=$(id);s.replaceChildren(new Option(label,""));items.forEach(x=>s.add(new Option(x.label,x.value)));};
+function setLoginEnabled(enabled){$("alsLogin").querySelectorAll("input,button").forEach(control=>{control.disabled=!enabled;});}
 async function init(){
  const r=await IgbajoBackend.readiness();
- if(!r.configured){msg("Supabase is not configured. The authenticated services are unavailable; Learning Hub preview data remains separate.");return;}
- if(!r.database){msg(r.message,"error");return;}
+ if(!r.configured){setLoginEnabled(false);msg("Supabase is not configured. The authenticated services are unavailable; Learning Hub preview data remains separate.");return;}
+ if(!r.database){setLoginEnabled(false);msg(r.message,"error");return;}
+ setLoginEnabled(true);
  msg(r.message);
  const session=await IgbajoBackend.getSession();
  if(session.error)throw session.error;
