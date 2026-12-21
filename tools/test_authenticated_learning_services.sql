@@ -82,5 +82,27 @@ begin
     raise exception 'Support workflow ownership guard is missing';
   end if;
 
+  if not exists (
+    select 1 from pg_trigger
+    where tgrelid='public.exam_assessments'::regclass
+      and tgname='guard_exam_assessment_publish' and not tgisinternal
+  ) then
+    raise exception 'Assessment publication completeness guard is missing';
+  end if;
+  if not exists (
+    select 1 from pg_policies
+    where schemaname='public' and tablename='course_discussion_replies'
+      and policyname='teaching staff moderate discussion replies' and cmd='UPDATE'
+  ) then
+    raise exception 'Teaching staff reply moderation policy is missing';
+  end if;
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid='public.library_resources'::regclass
+      and conname='library_resources_external_url_check'
+  ) then
+    raise exception 'HTTPS-only library URL constraint is missing';
+  end if;
+
   raise notice 'Authenticated learning services schema, RLS, RPC grants and critical guards passed.';
 end $$;
