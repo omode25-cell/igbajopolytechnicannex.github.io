@@ -1,6 +1,6 @@
 (()=>{"use strict";
 const $=id=>document.getElementById(id),show=(id,on)=>{const node=$(id);node.hidden=!on;node.classList.toggle("hidden",!on);},say=(id,s)=>$(id).textContent=s;
-let role="",courses=[],attemptId=null,questions=[],attemptTimer=null,answerSaveTimer=null,assessmentRows=[],editingQuestionId=null,supportQueueRows=[];
+let role="",courses=[],attemptId=null,questions=[],attemptTimer=null,answerSaveTimer=null,assessmentRows=[],editingQuestionId=null,supportQueueRows=[],libraryOffset=0,libraryHasMore=false;
 const staffRoles=["admissions_officer","registrar","bursar","ict_admin","super_admin"];
 const student=()=>role==="student",lecturer=()=>role==="lecturer"||role==="super_admin",support=()=>staffRoles.includes(role),moderator=()=>lecturer()||["registrar"].includes(role),libraryManager=()=>["lecturer","registrar","ict_admin","super_admin"].includes(role);
 const checked=async p=>{const r=await p;if(r&&r.error)throw r.error;return r&&Object.prototype.hasOwnProperty.call(r,"data")?r.data:r;};
@@ -100,8 +100,10 @@ async function loadDiscussions(){
  if(!rows.length)host.append(el("p","muted","No discussions are available for your course access."));
 }
 $("alsDiscussionCreate").addEventListener("submit",async e=>{e.preventDefault();try{const [courseId,sessionId]=$("alsDiscussionCourse").value.split("|");await checked(IgbajoBackend.createCourseDiscussion({courseId,sessionId,title:$("alsDiscussionTitle").value,body:$("alsDiscussionBody").value}));say("alsDiscussionMessage","Discussion posted to the shared course space.");e.target.reset();await loadDiscussions();}catch(err){say("alsDiscussionMessage",err.message);}});
-async function loadLibrary(){
- const rows=await checked(IgbajoBackend.listLibraryResources({includeDrafts:libraryManager(),queryText:$("alsLibrarySearch").value,category:$("alsLibraryCategory").value||undefined,offset:0,limit:50})),host=$("alsLibraryList");host.replaceChildren();
+async function loadLibrary(reset=true){
+ const host=$("alsLibraryList");if(reset){libraryOffset=0;host.replaceChildren();}
+ const rows=await checked(IgbajoBackend.listLibraryResources({includeDrafts:libraryManager(),queryText:$("alsLibrarySearch").value,category:$("alsLibraryCategory").value||undefined,offset:libraryOffset,limit:50}));
+ libraryHasMore=rows.length===50;libraryOffset+=rows.length;
  for(const x of rows){
   const c=card(x.title,(x.category||"General")+" · "+x.resource_type+" · "+(x.description||""));
   try{
@@ -116,9 +118,9 @@ async function loadLibrary(){
   }
   host.append(c);
  }
- if(!host.children.length)host.append(el("p","muted","No resources match this search."));
+ if(reset&&!host.children.length)host.append(el("p","muted","No resources match this search."));show("alsLibraryLoadMore",libraryHasMore);
 }
-$("alsRefreshLibrary").addEventListener("click",()=>loadLibrary().catch(e=>msg(e.message,"error")));let librarySearchTimer=null;$("alsLibrarySearch").addEventListener("input",()=>{clearTimeout(librarySearchTimer);librarySearchTimer=setTimeout(()=>loadLibrary().catch(e=>msg(e.message,"error")),300);});$("alsLibraryCategory").addEventListener("change",()=>loadLibrary().catch(e=>msg(e.message,"error")));
+$("alsLibraryLoadMore").addEventListener("click",()=>loadLibrary(false).catch(e=>msg(e.message,"error")));$("alsRefreshLibrary").addEventListener("click",()=>loadLibrary().catch(e=>msg(e.message,"error")));let librarySearchTimer=null;$("alsLibrarySearch").addEventListener("input",()=>{clearTimeout(librarySearchTimer);librarySearchTimer=setTimeout(()=>loadLibrary().catch(e=>msg(e.message,"error")),300);});$("alsLibraryCategory").addEventListener("change",()=>loadLibrary().catch(e=>msg(e.message,"error")));
 $("alsLibraryCreate").addEventListener("submit",async e=>{e.preventDefault();let uploadedPath=null;try{const url=$("alsResourceUrl").value.trim(),file=$("alsResourceFile").files[0];if(url&&!url.startsWith("https://"))throw Error("Use an HTTPS resource URL.");if(!url&&!file)throw Error("Provide an HTTPS link or upload a document.");if(url&&file)throw Error("Choose either an external link or a document upload, not both.");if(file)uploadedPath=(await IgbajoBackend.uploadLibraryResourceFile(file)).path;await checked(IgbajoBackend.createLibraryResource({title:$("alsResourceTitle").value,description:$("alsResourceDescription").value,resourceType:file?"document":$("alsResourceType").value,category:$("alsResourceCategory").value,externalUrl:url||null,storagePath:uploadedPath,visibility:$("alsResourceVisibility").value}));say("alsLibraryMessage","Resource saved privately as a draft. An authorised manager must publish it.");e.target.reset();await loadLibrary();}catch(err){if(uploadedPath){try{await IgbajoBackend.deleteLibraryResourceFile(uploadedPath);}catch(cleanupError){msg("Resource record failed and its temporary file could not be removed: "+cleanupError.message,"error");}}say("alsLibraryMessage",err.message);}});
 function renderTickets(rows,host,staff){
  host.replaceChildren();
