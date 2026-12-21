@@ -15,6 +15,7 @@ assert.deepEqual(missingMethods,[],"all interface calls must map to exported bac
 const checks=[
  ["native hidden attributes are toggled correctly",js.includes("node.hidden=!on")],
  ["authenticated sessions are restored",js.includes("session.data?.session")&&js.includes("activateWorkspace()")],
+ ["sign-in is disabled until backend readiness passes",js.includes("setLoginEnabled(false)")&&js.includes("setLoginEnabled(true)")],
  ["student attempt resume is available",js.includes("resumeAttempt(x)")],
  ["attempt answers are autosaved through a server RPC",js.includes("saveExamAttemptAnswers")&&adapter.includes("save_exam_attempt_answers")],
  ["attempt expiry is displayed and server-enforced",js.includes("startAttemptTimer")&&js.includes("server will enforce expiry")],
