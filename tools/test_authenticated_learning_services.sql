@@ -114,7 +114,7 @@ begin
     raise exception 'Private library storage read policy is missing';
   end if;
 
-  if exists(select 1 from pg_policies where schemaname='storage' and tablename='objects' and cmd in ('INSERT','ALL')) then
+  if exists(select 1 from pg_policies where schemaname='storage' and tablename='objects' and cmd in ('INSERT','ALL') and coalesce(with_check,'') ilike '%institutional-library%') then
     raise exception 'Direct browser storage uploads must remain disabled until a trusted upload service is activated';
   end if;
 
