@@ -274,13 +274,65 @@
       .in("course_id", courseIds).eq("published", true).order("due_at");
   }
 
-  async function submitAssignment({ assignmentId, responseText }) {
+  async function listMyAssignmentSubmissions() {
+    const student = await getMyStudentRecord();
+    if (student.error) throw student.error;
+    if (!student.data) return { data: [], error: null };
+    return requireClient().from("assignment_submissions")
+      .select("id,assignment_id,response_text,storage_path,submitted_at,score,feedback,graded_at")
+      .eq("student_id", student.data.id).order("submitted_at", { ascending: false });
+  }
+
+  async function getAssignmentSubmissionUrl(storagePath) {
+    if (!storagePath) throw new Error("No submitted file is attached.");
+    return requireClient().storage.from("course-assignment-submissions").createSignedUrl(storagePath, 120);
+  }
+
+  async function submitAssignment({ assignmentId, responseText, file }) {
+    const client = requireClient();
     const student = await getMyStudentRecord();
     if (student.error) throw student.error;
     if (!student.data) throw new Error("No linked student record was found.");
-    return requireClient().from("assignment_submissions")
-      .insert({ assignment_id: assignmentId, student_id: student.data.id, response_text: responseText })
-      .select().single();
+    const text = (responseText || "").trim();
+    if (!text && !file) throw new Error("Write a response or attach a file before submitting.");
+    let storagePath = null;
+    if (file) {
+      const allowed = [
+        "application/pdf","application/msword",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "application/vnd.ms-powerpoint",
+        "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        "application/vnd.ms-excel",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "text/plain","image/jpeg","image/png"
+      ];
+      if (!(file instanceof File) || !allowed.includes(file.type)) {
+        throw new Error("Choose a PDF, Word, PowerPoint, Excel, text, JPEG or PNG file.");
+      }
+      if (file.size > 25 * 1024 * 1024) throw new Error("Assignment files must not exceed 25 MB.");
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+      storagePath = student.data.user_id
+        ? student.data.user_id + "/" + assignmentId + "/" + crypto.randomUUID() + "-" + safeName
+        : null;
+      if (!storagePath) {
+        const { data: { user }, error } = await client.auth.getUser();
+        if (error) throw error;
+        if (!user) throw new Error("Sign in before submitting assignment work.");
+        storagePath = user.id + "/" + assignmentId + "/" + crypto.randomUUID() + "-" + safeName;
+      }
+      const uploaded = await client.storage.from("course-assignment-submissions")
+        .upload(storagePath, file, { upsert: false, contentType: file.type });
+      if (uploaded.error) throw uploaded.error;
+    }
+    const record = await client.from("assignment_submissions").insert({
+      assignment_id: assignmentId, student_id: student.data.id,
+      response_text: text || null, storage_path: storagePath
+    }).select().single();
+    if (record.error) {
+      if (storagePath) await client.storage.from("course-assignment-submissions").remove([storagePath]);
+      throw record.error;
+    }
+    return record;
   }
 
   async function requestVerification({ requestType, destinationBody }) {
@@ -438,7 +490,7 @@
 
   async function listCourseSubmissions(assignmentId) {
     return requireClient().from("assignment_submissions")
-      .select("id,student_id,response_text,submitted_at,score,feedback,student_records(matric_number,current_level)")
+      .select("id,student_id,response_text,storage_path,submitted_at,score,feedback,student_records(matric_number,current_level)")
       .eq("assignment_id", assignmentId).order("submitted_at");
   }
 
@@ -993,7 +1045,7 @@
     listApplicationDocumentRequirements, saveApplicationDocumentRequirement,
     createApplicationDraft, listMyApplications, listPublicProgrammes, uploadMyDocument,
     getMyStudentRecord, listMyEnrollments, listOpenRegistrationWindows, listActiveCourses,
-    registerCourse, listMyTimetable, listMyAssignments, submitAssignment,
+    registerCourse, listMyTimetable, listMyAssignments, listMyAssignmentSubmissions, getAssignmentSubmissionUrl, submitAssignment,
     requestVerification, listMyVerificationRequests, listMyResults,
     listMyDocuments, getMyDocumentUrl, getMyProfile,
     listMyAssignedCourses, listCourseRoster, listCourseLearningUnits, listMyLearningUnits, listMyLearningProgress, setCourseLearningUnitCompletion, createCourseLearningUnit, updateCourseLearningUnit, deleteCourseLearningUnit, createCourseAssignment, listCourseAssignments,
