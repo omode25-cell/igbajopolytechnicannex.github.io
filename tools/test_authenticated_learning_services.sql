@@ -164,11 +164,13 @@ insert into auth.users(id,email) values
  ('10000000-0000-4000-8000-000000000001','ci-student@example.invalid'),
  ('20000000-0000-4000-8000-000000000002','ci-lecturer@example.invalid'),
  ('30000000-0000-4000-8000-000000000003','ci-registrar@example.invalid');
+alter table public.profiles disable trigger protect_profile_privileges;
 insert into public.profiles(id,email,full_name,role,is_active) values
  ('10000000-0000-4000-8000-000000000001','ci-student@example.invalid','CI Student','student',true),
  ('20000000-0000-4000-8000-000000000002','ci-lecturer@example.invalid','CI Lecturer','lecturer',true),
  ('30000000-0000-4000-8000-000000000003','ci-registrar@example.invalid','CI Registrar','registrar',true)
 on conflict(id) do update set email=excluded.email,full_name=excluded.full_name,role=excluded.role,is_active=true;
+alter table public.profiles enable trigger protect_profile_privileges;
 insert into public.programmes(id,code,title,award_level)
 values('40000000-0000-4000-8000-000000000004','CI-ND','CI Test Programme','ND');
 insert into public.academic_sessions(id,name,is_current)
