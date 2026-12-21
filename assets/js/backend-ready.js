@@ -311,15 +311,10 @@
       }
       if (file.size > 25 * 1024 * 1024) throw new Error("Assignment files must not exceed 25 MB.");
       const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-      storagePath = student.data.user_id
-        ? student.data.user_id + "/" + assignmentId + "/" + crypto.randomUUID() + "-" + safeName
-        : null;
-      if (!storagePath) {
-        const { data: { user }, error } = await client.auth.getUser();
-        if (error) throw error;
-        if (!user) throw new Error("Sign in before submitting assignment work.");
-        storagePath = user.id + "/" + assignmentId + "/" + crypto.randomUUID() + "-" + safeName;
-      }
+      const { data: { user }, error } = await client.auth.getUser();
+      if (error) throw error;
+      if (!user) throw new Error("Sign in before submitting assignment work.");
+      storagePath = user.id + "/" + assignmentId + "/" + crypto.randomUUID() + "-" + safeName;
       const uploaded = await client.storage.from("course-assignment-submissions")
         .upload(storagePath, file, { upsert: false, contentType: file.type });
       if (uploaded.error) throw uploaded.error;
