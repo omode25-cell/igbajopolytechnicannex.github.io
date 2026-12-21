@@ -26,7 +26,7 @@ The application now has applicant and student self-service, lecturer and Registr
 - `data-import/` and `tools/validate_imports.py`: empty CSV templates and offline cross-file validation before a separately authorised server-side import.
 - `backend-status.html`: guided connection wizard for the approved project URL/public anon key, live connectivity/schema probes and safe public configuration preview. Test connection is browser-session-only until the approved public config is committed to the site.
 - `supabase/functions/provision-staff/`: server-side staff provisioning function; service-role secrets stay in Supabase.
-- `supabase/functions/matriculate-applicant/`: Registry-only applicant-to-student conversion.
+- `supabase/functions/matriculate-applicant/`: Registry-only applicant-to-student conversion.\n- `supabase/functions/institutional-bridge/`: ICT-only read-only connector for approved mother-site and admissions e-portal API endpoints. Its endpoint maps and upstream tokens are configured only as Supabase Edge Function secrets.
 
 ## Guided connection and activation sequence
 
@@ -45,7 +45,7 @@ The application now has applicant and student self-service, lecturer and Registr
 8. Configure an approved payment provider separately if automated payment confirmation is required. Never mark a payment confirmed from a student-submitted reference alone.
 9. Only after approval, connect the existing admissions records and national-body verification workflows using documented institutional integrations.
 
-## Current adapter operations
+## Mother-site and e-portal API integration\nSee `INSTITUTIONAL_API_INTEGRATION.md` and `supabase/functions/institutional-bridge/README.md`. The bridge requires separate approved endpoint maps and credentials for each system. Deploy it only after the Digital Campus Supabase project is institution-owned and configured. It supports status checks and allowlisted JSON GET reads; write operations are disabled.\n\n## Current adapter operations
 - Auth: `readiness()`, `signUp()`, `signIn()`, `signOut()`, `getSession()`, `getMyProfile()`, `createStudentServiceRequest()`, `listStudentServiceRequests()`, `updateStudentServiceRequest()`.
 - Applicants: `createApplicationDraft()`, `listMyApplications()`, `listPublicProgrammes()`, `uploadMyDocument()`, `listMyDocuments()`.
 - Students: `getMyStudentRecord()`, `listMyEnrollments()`, `listOpenRegistrationWindows()`, `listActiveCourses()`, `registerCourse()`, `listMyTimetable()`, `listMyAttendance()`, `listMyAssignments()`, `submitAssignment()`, `listMyResults()`, `requestVerification()`, `listAcademicDocumentIssues()`.
